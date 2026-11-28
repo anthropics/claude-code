@@ -6595,7 +6595,7 @@ declare module 'claude-code' {
        * // a file the engine attaches by itself comes by the door `attachment`
        * on("session.append", { door: ["tool-result", "attachment"] }, ($, e, n) =>
        *   n(scrub(e)))
-       * // a compaction typed in the terminal skips that door: mask the request too
+       * // a file sent with a picture keeps its text at that door: mask it here too
        * on("prompt.attachment", ($, e, n) => n({ ...e, text: redact(e.text) }))
        */
       'session.append': SessionAppendInput;
@@ -11896,8 +11896,8 @@ declare module 'claude-code' {
       /**
        * What the parts in `provides` run or start with, each under its part's name.
        * Text is as written, less provider tokens; `env` holds names, never values.
-       * Null wherever `provides` is, or where a list could be short. A report from
-       * an older CLI leaves it out.
+       * Null where a list could be short, and wherever `provides` is unless the
+       * target is a marketplace. A report from an older CLI leaves it out.
        */
       runs: {
           mcpServerEnv: readonly {
@@ -11907,6 +11907,10 @@ declare module 'claude-code' {
           mcpHeadersHelpers: readonly {
               name: string;
               command: string;
+          }[];
+          /** Each MCP bundle, named as in `provides`. It is not opened or fetched, so what it starts is not listed. */
+          mcpBundlesNotListed: readonly {
+              name: string;
           }[];
           lspServerEnv: readonly {
               name: string;
@@ -11930,6 +11934,15 @@ declare module 'claude-code' {
               option: string;
               default?: string | number | boolean | readonly string[];
               options?: readonly string[];
+          }[];
+          /** A marketplace's alone: what an entry holds that runs, were it the plugin's manifest. An entry with no row is left out. What a path or a source holds is not read, so each option shows under the entry's name too; one that a listed server takes in its env, headers, URL or settings shows there without its values. A bundle shows in `runs` alone. */
+          entries?: readonly {
+              name: string;
+              sourceCommand?: string;
+              headersHelper?: string;
+              pathsNotRead: readonly string[];
+              provides: Pick<PluginProvides, 'hooks' | 'mcpServers' | 'lspServers'>;
+              runs: Omit<NonNullable<PluginValidateReport['runs']>, 'entries'>;
           }[];
       } | null;
       /**
