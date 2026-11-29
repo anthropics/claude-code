@@ -16384,9 +16384,6 @@ declare module 'claude-code' {
        * Rewritable: text blocks, a tool_result's `content` and `is_error`. Media
        * blocks may be dropped or moved, not changed or added. Thinking, tool_use,
        * unknown kinds and every tool_result's `tool_use_id` are put back.
-       *
-       * A prompt's text document is a text block (title, context, text, in
-       * `<pasted_content>` tags). Changed, it goes on as text.
        */
       content: ApiContentBlock[];
       /**
@@ -21189,8 +21186,8 @@ declare module 'claude-code' {
        * `anthropic/sources` is handed over only from the session's own relay to a
        * connector; `claude/plugins` is any server's own claim. A key over
        * 256 KiB is left out and named in the list under `"claude/omitted"`, and
-       * so is `claude/plugins` where a `tool.run` hook replaced the result, and
-       * each key where a `session.append` hook rewrote it.
+       * so is `claude/plugins` where a `tool.run` hook replaced the result, or
+       * a `session.append` hook rewrote it.
        *
        * Off by default. Absent on an error result, and when the server
        * addressed nothing; a subagent's transcript keeps at most 8 KiB.
@@ -21312,8 +21309,8 @@ declare module 'claude-code' {
        * `anthropic/sources` is handed over only from the session's own relay to a
        * connector; `claude/plugins` is any server's own claim. A key over
        * 256 KiB is left out and named in the list under `"claude/omitted"`, and
-       * so is `claude/plugins` where a `tool.run` hook replaced the result, and
-       * each key where a `session.append` hook rewrote it.
+       * so is `claude/plugins` where a `tool.run` hook replaced the result, or
+       * a `session.append` hook rewrote it.
        *
        * Off by default. Absent on an error result, and when the server
        * addressed nothing; a subagent's transcript keeps at most 8 KiB.
