@@ -74,7 +74,9 @@ async function markStale(owner: string, repo: string) {
       if (issue.assignees?.length > 0) continue;
 
       const updatedAt = new Date(issue.updated_at);
-      if (updatedAt > cutoff) return labeled;
+      // Issues are sorted by updated asc: once we find one newer than cutoff,
+      // all subsequent issues on this page and further pages will also be newer.
+      if (updatedAt > cutoff) break;
 
       const alreadyStale = issue.labels?.some(
         (l: any) => l.name === "stale" || l.name === "autoclose"
