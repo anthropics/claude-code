@@ -10782,6 +10782,7 @@ declare module 'claude-code' {
        * made before they left seats nothing full again. One row naming the plugin
        * stays the surface's. A full pane takes the keys where there is a keyboard;
        * a surface that does not seat it is asked for none.
+       * On the terminal the open has to come within 10 seconds of their last act.
        *
        * The terminal seats it under the rules of `focus`. Escape, Ctrl+C, a chord
        * the person has bound (ctrl+x tab, ctrl+t) or any dialog that shows leaves;
