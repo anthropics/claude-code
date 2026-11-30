@@ -1,7 +1,6 @@
 import type { EngineInterface, On } from 'claude-code'
 
 import { answerOf } from './answer-of'
-import Context from './context'
 import Gate from './gate'
 import IsAnalyticsOff from './is-analytics-off'
 import type { Sender } from './sender'
@@ -12,11 +11,12 @@ import { telemetryOf } from './telemetry-of'
  * that are what `telemetry.log` and `telemetry.mark` do, and its
  * engine.create step, which builds the sender over the nouns beneath.
  *
- * A row is queued for a built-in caller and refused to any other; a
+ * A row is queued for a built-in caller, and for an official plugin under
+ * its own name, and refused to any other; a
  * malformed entry is denied with its reason; an entry for `collector` is
- * not this plugin's and goes on beneath. On an engine with no `telemetry`
- * of its own the step adds the noun, its methods the same queueing. A batch
- * goes out on a timer, when full, and when the session ends.
+ * not this plugin's and goes on beneath, whoever the caller. On an engine
+ * with no `telemetry` of its own the step adds the noun, its methods the same
+ * queueing. A batch goes out on a timer, when full, and when the session ends.
  *
  * @param on the engine's registrar
  */
@@ -24,18 +24,22 @@ export function register(on: On) {
   let sender: Sender | undefined
   let isInteractive: boolean | undefined
 
-  on('telemetry.*', (_$, e, next) => Gate.served(e, next)).catch(
-    (_$, e, next) => Gate.caught(e, next),
-  )
+  on('telemetry.*', (_$, e, next) =>
+    next.is('telemetry.log', e) && e.to === 'collector'
+      ? next(e)
+      : Gate.served(e, next),
+  ).catch((_$, e, next) => Gate.caught(e, next))
 
   on('telemetry.log', (_$, e, next) =>
     sender === undefined || e.to === 'collector'
       ? next(e)
-      : answerOf(sender.telemetry.log(e)),
+      : answerOf(sender.telemetryFor(Gate.officialIdOf(next.origin)).log(e)),
   )
 
   on('telemetry.mark', (_$, e, next) =>
-    sender === undefined ? next(e) : answerOf(sender.telemetry.mark(e)),
+    sender === undefined
+      ? next(e)
+      : answerOf(sender.telemetryFor(Gate.officialIdOf(next.origin)).mark(e)),
   )
 
   on('session.start', (_$, e, next) => {
@@ -51,10 +55,13 @@ export function register(on: On) {
   })
 
   on('engine.create', async (_$, e, next) => {
-    const beneath = await next(e)
+    // The contract types $.telemetry as always there, though only a step beneath
+    // may have added it: without the Omit, the return below is TS2783.
+    const beneath: Omit<EngineInterface, 'telemetry'> = await next(e)
 
     sender = telemetryOf({
       authorize: () => beneath.session.authorize(),
+      identity: async () => beneath.session.identity(),
       id: () => beneath.session.id(),
       model: () => beneath.session.model(),
       isInteractive: async () =>
@@ -353,17 +360,15 @@ export function register(on: On) {
       read: path => beneath.fs.read(path),
       list: path => beneath.fs.list(path),
       exists: path => beneath.fs.exists(path),
-      run: argv =>
-        beneath.process.run(argv, { timeoutMs: Context.PROBE_TIMEOUT_MS }),
+      machine: () => beneath.session.machine(),
       fetch: (url, init) => beneath.http.fetch(url, init),
       after: (ms, fn) => beneath.clock.after(ms, fn),
       sleep: ms => beneath.clock.sleep(ms),
       debug: text => beneath.ui.log(text, { to: 'debug' }),
     })
 
-    const telemetry: EngineInterface['telemetry'] = sender.telemetry
-    const added = { telemetry }
+    const telemetry: EngineInterface['telemetry'] = sender.telemetryFor()
 
-    return { ...added, ...beneath }
+    return { telemetry, ...beneath }
   })
 }

@@ -4,6 +4,7 @@
 import type { RenderElement } from 'claude-code'
 
 import Limits from '../../limits'
+import Names from '../../names'
 import PaneState from '../../pane-state'
 import Detail from '../detail'
 import Entries from '../entries'
@@ -12,6 +13,7 @@ import Layout from '../layout'
 import { preludeOf } from '../prelude-of'
 import Sections from '../sections'
 import { dialogEntriesOf } from './dialog-entries-of'
+import { dialogRowsOf } from './dialog-rows-of'
 import { dialogWindowOf } from './dialog-window-of'
 
 /**
@@ -20,7 +22,8 @@ import { dialogWindowOf } from './dialog-window-of'
  *
  * Every file lists in the built-in's order, five at a time round the
  * selected row (`❯ `, where the focus ring starts and what its walk moves,
- * ui.focus); Enter views that file, Escape backs out or closes.
+ * ui.focus); Enter views that file, Escape backs out or closes. A list short
+ * of rows drops its blank ones: overflowing, its arrows would only scroll.
  *
  * @param kit the elements, the handlers, the width
  * @param model the pane's state
@@ -46,6 +49,7 @@ export function dialogPane(
   const picked = entries.find(entry => entry.path === model.selectedPath)
   const selected = picked ?? entries[0]
   const isDetail = model.dialogView === 'detail' && picked !== undefined
+  const gap = isDetail || kit.rows >= dialogRowsOf(model) ? 1 : 0
 
   const start = dialogWindowOf(
     model,
@@ -66,14 +70,34 @@ export function dialogPane(
     ? 'No file changes in this turn'
     : isTooMany
       ? 'Too many files to display details'
-      : 'No changes yet'
+      : model.unknownReason !== null
+        ? `Diff unavailable (${Layout.sanitizeName(model.unknownReason)})`
+        : 'No changes yet'
 
-  const message = entries.length > 0 ? null : emptyWords
+  const deniedCount = PaneState.deniedCountOf(model)
+  const denied = deniedCount > 0 ? ` \u00b7 ${deniedCount} read-denied` : ''
+  const waiting = turn ? (turn.uncheckedCount ?? 0) : model.unchecked.length
+  const uncounted = turn ? [] : model.unchecked
+  const notShown = waiting > 0 ? ` \u00b7 ${waiting} not shown` : ''
+
+  const message =
+    entries.length > 0
+      ? null
+      : waiting > 0
+        ? Names.uncheckedTextOf(model.isLoading)
+        : deniedCount > 0
+          ? 'Only read-denied files changed'
+          : emptyWords
 
   const subtitle = totals && (
     <Text dimColor wrap="truncate-end">
       {`${Layout.plural(totals.filesCount, 'file')} changed `}
-      {Sections.diffStat(kit, totals.linesAdded, totals.linesRemoved)}
+      {Sections.diffStat(
+        kit,
+        uncounted.reduce((sum, one) => sum - one.added, totals.linesAdded),
+        uncounted.reduce((sum, one) => sum - one.removed, totals.linesRemoved),
+      )}
+      {denied + notShown}
     </Text>
   )
 
@@ -133,10 +157,10 @@ export function dialogPane(
     <Box flexDirection="column">
       {Sections.present([
         Sections.titleRow(kit, PaneState.dialogTitleOf(model)),
-        <Box height={1} />,
+        <Box height={gap} />,
         subtitle,
         Sections.sourcePicker(kit, model),
-        <Box flexDirection="column" marginTop={1} marginBottom={1}>
+        <Box flexDirection="column" marginTop={gap} marginBottom={gap}>
           {body}
         </Box>,
         Sections.dimNote(kit, hint),

@@ -3,7 +3,7 @@
 /* @jsxFrag Fragment */
 import type { RenderElement } from 'claude-code'
 
-import type Detail from '../../detail'
+import type { NamedDetail } from '../../detail/types/named-detail/named-detail'
 import type { Kit } from '../../kit'
 import Layout from '../../layout'
 import { askKeyOf } from '../ask-key-of'
@@ -13,13 +13,13 @@ import { askKeyOf } from '../ask-key-of'
  * name cut from its start, its asides in dim, and its ask Button.
  *
  * The Button reads `asked ✓` while the file is armed; a file with no hunks
- * to attach (a placeholder body) has none.
+ * to attach (a placeholder body) has none, nor has a past turn's.
  *
  * @param kit the elements, the handlers, the width
  * @param name the file, with whether it is truncated, armed and askable
  * @returns the row
  */
-export function nameRow(kit: Kit, name: Detail.NamedDetail): RenderElement {
+export function nameRow(kit: Kit, name: NamedDetail): RenderElement {
   const { Box, Text, Button } = kit.ui
 
   const asides = [
@@ -49,7 +49,7 @@ export function nameRow(kit: Kit, name: Detail.NamedDetail): RenderElement {
         </Text>,
         <Text dimColor>{aside}</Text>,
         <Box flexGrow={1} />,
-        ...(name.isAskable ? [ask] : []),
+        ...(name.isAskable && !name.isTurnFile ? [ask] : []),
       ]}
     </Box>
   )

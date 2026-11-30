@@ -24,6 +24,7 @@ describe('register', () => {
       name,
       kind,
       size: 0,
+      mtimeMs: 0,
       isLink: false,
     }))
 
@@ -50,6 +51,61 @@ describe('register', () => {
 
     return { before, after: await drawn() }
   }
+
+  test('the HEAD poll keeps a timer only while the pane is seen', async ($, on) => {
+    let waits = 0
+    let isUnseen = false
+
+    on('clock.every', { ms: Limits.HEAD_POLL_MS }, (_engine, e, next) => {
+      waits += 1
+
+      return next(e)
+    })
+    on('command.run', { command: 'clear' }, () => ({}))
+
+    const world = Fixtures.inRepository(on, Fixtures.REPOSITORY, {
+      isLeftUnseen: () => isUnseen,
+    })
+
+    async function waitsInTenPeriods() {
+      await world.clock.settle()
+
+      const before = waits
+
+      await world.clock.advance(10 * Limits.HEAD_POLL_MS)
+
+      return waits - before
+    }
+
+    await $.session.start(Fixtures.SESSION)
+    await $.command.run(Fixtures.DIFF)
+
+    expect(await waitsInTenPeriods(), 'open').toBe(10)
+
+    await $.command.run(Fixtures.CLEAR)
+
+    expect(await waitsInTenPeriods(), 'kept open by /clear').toBe(10)
+
+    await $.command.run(Fixtures.DIFF)
+
+    expect(await waitsInTenPeriods(), 'closed').toBe(0)
+
+    await $.command.run(Fixtures.DIFF)
+    await $.command.run(Fixtures.DIFF)
+    await $.command.run(Fixtures.DIFF)
+
+    expect(await waitsInTenPeriods(), 'reopened, one timer').toBe(10)
+
+    await $.command.run(Fixtures.DIFF)
+    isUnseen = true
+    await $.command.run(Fixtures.DIFF)
+
+    expect(await waitsInTenPeriods(), 'open, drawn by nothing').toBe(0)
+
+    await $.ui.render(Fixtures.PANE)
+
+    expect(await waitsInTenPeriods(), 'drawn at last').toBe(10)
+  })
 
   /**
    * A fake session. Each git run answers from the script as it is when the
@@ -86,7 +142,7 @@ describe('register', () => {
 
       opened.push(e.id)
 
-      return { value: undefined }
+      return Fixtures.PLACED
     })
 
     on('ui.close', () => ({ value: undefined }))
@@ -319,7 +375,7 @@ describe('register', () => {
       return { value: Fixtures.gitIn(e.argv) }
     })
 
-    on('ui.open', () => ({ value: undefined }))
+    on('ui.open', () => Fixtures.PLACED)
     on('ui.close', () => ({ value: undefined }))
     on('ui.invalidate', () => ({ value: undefined }))
     on('ui.render', { component: 'PromptHint' }, () => Fixtures.HINT_DRAWN)
@@ -987,9 +1043,9 @@ describe('register', () => {
       run.argv.includes('--show-toplevel'),
     )
 
-    expect(first.text).toMatch(/^Diff panel (shown|hidden)$/)
-    expect(second.text).toMatch(/^Diff panel (shown|hidden)$/)
-    expect(probes, 'the second joined the probe in flight').toHaveLength(1)
+    expect(first.text).toBe('Diff panel shown')
+    expect(second.text, 'dropped while the first runs').toBeUndefined()
+    expect(probes).toHaveLength(1)
   })
 
   test('outside a repository /diff says so, opens nothing', async ($, on) => {
@@ -1109,6 +1165,153 @@ describe('register', () => {
 
     expect(drawn).toContain('1 file changed')
     expect(drawn).toContain('app.ts')
+  })
+
+  test('docked in a terminal, the pane says how to close it', async ($, on) => {
+    const world = Fixtures.inRepository(on)
+
+    await $.session.start(Fixtures.SESSION)
+    await $.command.run(Fixtures.DIFF)
+    await world.clock.advance(Fixtures.SETTLE_MS)
+
+    const docked = await $.ui.render(Fixtures.PANE)
+    const inline = await $.ui.render(Fixtures.INLINE_PANE)
+    const desktop = await $.ui.render({ ...Fixtures.PANE, surface: 'desktop' })
+
+    const focused = await $.ui.render({
+      ...Fixtures.PANE,
+      props: { ...Fixtures.PANE.props, isFocused: true },
+    })
+
+    const besideDialog = await $.ui.render({
+      ...Fixtures.PANE,
+      props: { ...Fixtures.PANE.props, isPromptCovered: true },
+    })
+
+    expect(Fixtures.textOf(docked)).toContain('/diff to close')
+
+    for (const drawn of [focused, besideDialog, inline, desktop]) {
+      expect(Fixtures.textOf(drawn)).toContain('app.ts')
+      expect(Fixtures.textOf(drawn)).not.toContain('/diff to close')
+    }
+  })
+
+  test('once docked, /diff registers as immediate', async ($, on) => {
+    const immediate: boolean[] = []
+
+    on('command.register', { name: 'diff' }, ($, e, next) => {
+      immediate.push(e.immediate === true)
+
+      return next(e)
+    })
+
+    let isUnseen = false
+
+    Fixtures.inRepository(on, Fixtures.REPOSITORY, {
+      isLeftUnseen: () => isUnseen,
+    })
+
+    await $.session.start(Fixtures.SESSION)
+    await $.command.run(Fixtures.DIALOG_DIFF)
+    await $.command.run(Fixtures.DIALOG_DIFF)
+
+    expect(immediate, 'the dialog waits for the turn').toEqual([false])
+
+    isUnseen = true
+    await $.command.run(Fixtures.DIFF)
+    await $.command.run(Fixtures.DIFF)
+
+    expect(immediate, 'so does a pane no surface drew').toEqual([false])
+
+    isUnseen = false
+    await $.command.run(Fixtures.DIFF)
+
+    expect(immediate).toEqual([false, true])
+  })
+
+  test('a /diff typed while one is still opening does nothing', async ($, on) => {
+    const world = slowGitWorld(on, Fixtures.REPOSITORY)
+
+    await $.session.start(Fixtures.SESSION)
+
+    world.slow.isOn = true
+
+    const runs = Promise.all([
+      $.command.run(Fixtures.DIFF),
+      $.command.run(Fixtures.DIFF),
+    ])
+
+    await world.clock.advance(10 * Fixtures.SLOW_DIFF_MS)
+
+    const [first, second] = await runs
+
+    expect(first.text).toBe('Diff panel shown')
+    expect(second.text).toBeUndefined()
+    expect(world.opened).toHaveLength(1)
+
+    expect((await $.command.run(Fixtures.DIFF)).text, 'the next one runs').toBe(
+      'Diff panel hidden',
+    )
+  })
+
+  test('an edit that lands inside a /diff close opens nothing', async ($, on) => {
+    const slow = { isOn: false }
+
+    on('store.set', { key: 'open' }, async ($, e, next) => {
+      if (slow.isOn) {
+        await world.clock.sleep(Fixtures.SLOW_DIFF_MS)
+      }
+
+      return next(e)
+    })
+
+    const world = Fixtures.inRepository(on)
+
+    on('tool.call', () => ({ result: 'edited' }))
+
+    await $.session.start(Fixtures.SESSION)
+    await $.ui.render(Fixtures.HINT)
+    await $.command.run(Fixtures.DIFF)
+
+    slow.isOn = true
+
+    const closing = $.command.run(Fixtures.DIFF)
+
+    await world.clock.advance(Fixtures.SETTLE_MS)
+
+    await $.tool.call({
+      tool: 'Edit',
+      file_path: '/work/app.ts',
+      old_string: '1',
+      new_string: '2',
+    })
+
+    await world.clock.advance(2 * Fixtures.SLOW_DIFF_MS)
+    await closing
+
+    expect(world.opened).toHaveLength(1)
+  })
+
+  test('/diff closes an open pane once the repository is gone', async ($, on) => {
+    const script = { ...Fixtures.REPOSITORY }
+    const world = Fixtures.inRepository(on, script)
+
+    on('command.run', { command: 'clear' }, () => ({}))
+
+    await $.session.start(Fixtures.SESSION)
+    await $.command.run(Fixtures.DIFF)
+    await world.clock.advance(Fixtures.SETTLE_MS)
+
+    for (const key of Object.keys(script)) {
+      Reflect.deleteProperty(script, key)
+    }
+
+    await $.command.run(Fixtures.CLEAR)
+    await world.clock.advance(Fixtures.SETTLE_MS)
+
+    expect(await $.command.run(Fixtures.DIFF)).toEqual({
+      text: 'Diff panel hidden',
+    })
   })
 
   test('off fullscreen, /diff opens the dialog, focused', async ($, on) => {
@@ -1788,7 +1991,9 @@ describe('register', () => {
     ).toBeGreaterThan(read)
 
     expect(
-      logged.kept.map(shown => shown.props?.trigger),
+      logged.kept.map(shown =>
+        shown.to === 'anthropic' ? shown.props?.trigger : undefined,
+      ),
       'and counted it, as the person asked for it',
     ).toEqual([{ value: 'manual', of: [...Record.SHOWN_TRIGGERS] }])
 
@@ -1848,7 +2053,7 @@ describe('register', () => {
     on('ui.open', ($, e) => {
       opened.push(e.id)
 
-      return { value: undefined }
+      return Fixtures.PLACED
     })
 
     on('ui.close', () => ({ value: undefined }))
@@ -1948,7 +2153,9 @@ describe('register', () => {
     expect(world.closed, 'the pane stayed up across /clear').toEqual([])
 
     expect(
-      logged.kept.map(shown => shown.props?.trigger),
+      logged.kept.map(shown =>
+        shown.to === 'anthropic' ? shown.props?.trigger : undefined,
+      ),
       "once a conversation: Claude's edit opened the first, and the second, " +
         "which nobody opened, reads as the person's, as the built-in's does",
     ).toEqual([
@@ -2342,6 +2549,9 @@ describe('register', () => {
 
   test('ask attaches the hunks on screen and calls no tool', async ($, on) => {
     const world = Fixtures.inRepository(on, Fixtures.oneSecret())
+
+    on('fs.list', () => ({ value: [] }))
+
     const called: Args<'tool.call'>[] = []
 
     on('tool.call', ($, e) => {
@@ -2382,6 +2592,8 @@ describe('register', () => {
     const world = Fixtures.inRepository(on, Fixtures.oneSecret())
     const full = 'x'.repeat(Limits.PROMPT_CONTEXT_MAX_CHARS)
     const reached: (readonly string[] | undefined)[] = []
+
+    on('fs.list', () => ({ value: [] }))
 
     on('prompt.submit', ($, e) => {
       reached.push(e.context)
@@ -2545,6 +2757,417 @@ describe('register', () => {
 
     expect(openedNarrow).toEqual([])
     expect(world.opened.map(pane => pane.id)).toEqual([Names.PANE_ID])
+  })
+
+  test('git starts at the root named at the start, after /clear too', async ($, on) => {
+    const nearer = { isThere: false }
+
+    on('vcs.detect', (_engine, e) => ({
+      ...Fixtures.ACME_COPY,
+      vcs: 'git',
+      root: nearer.isThere ? e.path : '/work',
+    }))
+    on('command.run', { command: 'clear' }, () => ({}))
+    on('fs.list', () => ({ value: [] }))
+
+    const world = Fixtures.inRepository(on)
+
+    await $.session.start({ ...Fixtures.SESSION, cwd: '/work/below' })
+
+    const atStart = world.runs.length
+
+    nearer.isThere = true
+
+    await $.command.run(Fixtures.DIFF)
+    await $.command.run(Fixtures.CLEAR)
+    await world.clock.advance(Fixtures.SETTLE_MS)
+
+    const probes = world.runs.filter(run => run.argv.includes('--show-toplevel'))
+
+    expect([atStart, probes.map(run => run.init?.cwd)]).toEqual([
+      0,
+      ['/work', '/work'],
+    ])
+  })
+
+  test("HEAD's listed time moving reads the diff again, no stat", async ($, on) => {
+    const head = { mtimeMs: Fixtures.STAMP }
+
+    on('fs.list', (_engine, e) => ({
+      value:
+        e.path === '/work/.git'
+          ? [{ name: 'HEAD', kind: 'file', size: 2, isLink: false, ...head }]
+          : [],
+    }))
+    on('fs.read', () => ({ value: Fixtures.HEAD_SHA }))
+    on('fs.stat', () => ({ deny: 'the poll takes the listed time' }))
+
+    const world = Fixtures.inRepository(on)
+    const tickMs = Limits.HEAD_POLL_MS + Fixtures.SETTLE_MS
+
+    await $.session.start(Fixtures.SESSION)
+    await $.command.run(Fixtures.DIFF)
+    await world.clock.advance(tickMs)
+
+    const settled = world.runs.length
+
+    await world.clock.advance(tickMs)
+
+    const unmoved = world.runs.length
+
+    head.mtimeMs += 1
+    await world.clock.advance(tickMs)
+
+    expect(unmoved).toBe(settled)
+    expect(world.runs.length).toBeGreaterThan(unmoved)
+  })
+
+  describe('in a system a mod defines', () => {
+    const TURN_END = {
+      answer: 'done',
+      durationMs: 1,
+      isAborted: false,
+      turnId: 't1',
+      reason: 'answer',
+    } as const
+
+    function inAcme(
+      on: On,
+      beneath?: Fixtures.Beneath,
+      script: Readonly<Record<string, string>> = {},
+    ) {
+      const acme = {
+        isNamed: true,
+        detects: 0,
+        reads: 0,
+        revision: '7',
+        path: 'app.ts',
+        patch: '@@ -1 +1 @@\n-was\n+is\n',
+        unknown: '' as string | null,
+        defaultBranch: Fixtures.ACME_COPY.defaultBranch,
+      }
+
+      on('vcs.detect', () => {
+        acme.detects += 1
+
+        const { revision, defaultBranch } = acme
+
+        return acme.isNamed
+          ? { ...Fixtures.ACME_COPY, revision, defaultBranch }
+          : null
+      })
+
+      on('vcs.diff', { vcs: 'acme' }, (_engine, e) => {
+        acme.reads += e.isStatOnly ? 1 : 0
+
+        return acme.unknown === ''
+          ? {
+              base: `r${acme.revision}`,
+              files: [Fixtures.acmeFileOf(acme.path, { patch: acme.patch })],
+            }
+          : { unknown: acme.unknown }
+      })
+
+      on('fs.list', () => ({ value: [] }))
+      on('turn.complete', (_engine, e) => ({ text: e.answer }))
+
+      return { acme, world: Fixtures.inRepository(on, script, beneath) }
+    }
+
+    test('its files and hunks show, and nothing spawns', async ($, on) => {
+      const { world } = inAcme(on)
+
+      await $.session.start(Fixtures.SESSION)
+      await $.command.run(Fixtures.DIFF)
+      await world.clock.advance(Limits.HEAD_POLL_MS + Fixtures.SETTLE_MS)
+
+      const pane = await $.ui.render(Fixtures.PANE)
+
+      expect(Fixtures.textOf(pane)).toContain('app.ts')
+      expect(Fixtures.jsonOf(pane)).toContain('was')
+      expect(world.runs).toEqual([])
+    })
+
+    test('the dialog names the base it was told', async ($, on) => {
+      const { world } = inAcme(on)
+
+      await $.session.start(Fixtures.SESSION)
+      await $.command.run(Fixtures.DIALOG_DIFF)
+      await world.clock.advance(Fixtures.SETTLE_MS)
+
+      const text = Fixtures.textOf(await $.ui.render(Fixtures.INLINE_PANE))
+
+      expect(text).toContain('(vs r7)')
+      expect(text).not.toContain('git')
+    })
+
+    test('unknown says why, escaped, and no older diff stays', async ($, on) => {
+      const { acme, world } = inAcme(on)
+
+      on('tool.call', () => ({ result: 'done' }))
+
+      await $.session.start(Fixtures.SESSION)
+      await $.command.run(Fixtures.DIFF)
+      await world.clock.advance(Fixtures.SETTLE_MS)
+
+      acme.unknown = 'off\u001b[31mline'
+
+      await $.tool.call({ tool: 'Bash', command: 'make' })
+      await world.clock.advance(Fixtures.SETTLE_MS)
+
+      const texts = [
+        Fixtures.textOf(await $.ui.render(Fixtures.PANE)),
+        Fixtures.textOf(await $.ui.render(Fixtures.INLINE_PANE)),
+      ]
+
+      for (const text of texts) {
+        expect(text).toContain('Diff unavailable')
+        expect(text).toContain('[31mline)')
+        expect(text).not.toContain('\u001b')
+        expect(text).not.toContain('app.ts')
+      }
+    })
+
+    test('ask tells a plain name, and leaves any other out', async ($, on) => {
+      const { acme, world } = inAcme(on)
+
+      on('tool.call', () => ({ result: 'done' }))
+      on('prompt.submit', ($, e) => ({ text: e.text, context: e.context }))
+
+      async function asked(key: string) {
+        await world.clock.advance(Fixtures.SETTLE_MS)
+
+        const text = Fixtures.textOf(await $.ui.render(Fixtures.PANE))
+
+        await $.ui.press({ plugin: 'diff', key })
+        await world.clock.settle()
+
+        const sent = await $.prompt.submit(Fixtures.typedPromptOf('why?'))
+
+        return { text, sent }
+      }
+
+      const toldAs = (name: string) => ({
+        context: [
+          `The user attached the diff of ${name} from the diff pane to this ` +
+            'prompt:\n@@ -1 +1 @@\n-was\n+is',
+        ],
+      })
+
+      await $.session.start(Fixtures.SESSION)
+      await $.command.run(Fixtures.DIFF)
+
+      expect((await asked('ask:app.ts')).sent).toMatchObject(toldAs('app.ts'))
+
+      acme.path = 'a \u{e0041}.ts'
+
+      await $.tool.call({ tool: 'Bash', command: 'make' })
+
+      const { text, sent } = await asked('ask:a .ts')
+
+      expect(text).toContain('a.ts')
+      expect(text).not.toContain(' ')
+      expect(sent).toMatchObject(toldAs('a file'))
+    })
+
+    test("a patch is drawn and asked about as git's is", async ($, on) => {
+      const lines = '-a\n+a‮ \u{e0041}\u001b[31m\t<b>\r'
+      const patch = `@@ -1 +1 @@\n${lines}\n`
+
+      const { acme, world } = inAcme(
+        on,
+        {},
+        {
+          ...Fixtures.REPOSITORY,
+          'HEAD --shortstat': ' 1 file changed, 1 insertion(+), 1 deletion(-)',
+          'HEAD --numstat': '1\t1\tapp.ts\0',
+          '-- app.ts':
+            ':100644 100644 1 2 M\0app.ts\0\0' +
+            `diff --git a/app.ts b/app.ts\n${patch}`,
+        },
+      )
+
+      on('command.run', { command: 'clear' }, () => ({}))
+      on('prompt.submit', ($, e) => ({ text: e.text, context: e.context }))
+
+      async function read() {
+        await world.clock.advance(Fixtures.SETTLE_MS)
+
+        const pane = Fixtures.jsonOf(await $.ui.render(Fixtures.PANE))
+
+        await $.ui.press({ plugin: 'diff', key: 'ask:app.ts' })
+        await world.clock.settle()
+
+        const sent = await $.prompt.submit(Fixtures.typedPromptOf('why?'))
+
+        return { pane, sent: Fixtures.jsonOf(sent), runs: world.runs.length }
+      }
+
+      acme.patch = patch
+
+      await $.session.start(Fixtures.SESSION)
+      await $.command.run(Fixtures.DIFF)
+
+      const hooked = await read()
+
+      acme.unknown = null
+
+      await $.command.run(Fixtures.CLEAR)
+
+      const gits = await read()
+
+      expect([hooked.runs, gits.runs > 0]).toEqual([0, true])
+      expect(hooked.sent).toContain(JSON.stringify(lines).slice(1, -1))
+      expect(hooked.sent).toBe(gits.sent)
+      expect(hooked.pane).toBe(gits.pane)
+    })
+
+    test('with no hook answering, git reads as it would', async ($, on) => {
+      const { acme, world } = inAcme(on, {}, Fixtures.REPOSITORY)
+
+      acme.unknown = null
+
+      await $.session.start(Fixtures.SESSION)
+      await $.command.run(Fixtures.DIFF)
+      await world.clock.advance(Fixtures.SETTLE_MS)
+
+      expect(world.runs.map(run => Fixtures.gitWordOf(run.argv))).toEqual([
+        'rev-parse --show-toplevel',
+        'status',
+        'diff --numstat',
+        'ls-files',
+        'diff -- app.ts',
+        Fixtures.POLL_WORD,
+      ])
+    })
+
+    test('a hook that stops answering: unavailable, then chosen anew', async ($, on) => {
+      const { acme, world } = inAcme(on, {}, Fixtures.REPOSITORY)
+
+      on('tool.call', () => ({ result: 'done' }))
+
+      await $.session.start(Fixtures.SESSION)
+      await $.command.run(Fixtures.DIFF)
+
+      acme.unknown = null
+
+      await $.tool.call({ tool: 'Bash', command: 'make' })
+      await world.clock.advance(Fixtures.SETTLE_MS)
+
+      expect(Fixtures.textOf(await $.ui.render(Fixtures.PANE))).toContain(
+        '(no mod answered)',
+      )
+
+      expect(world.runs, 'the open pane swaps no system').toEqual([])
+
+      await $.command.run(Fixtures.DIFF)
+      await $.command.run(Fixtures.DIFF)
+      await world.clock.advance(Fixtures.SETTLE_MS)
+
+      expect(Fixtures.textOf(await $.ui.render(Fixtures.PANE))).not.toContain(
+        'unavailable',
+      )
+
+      expect(world.runs.map(run => Fixtures.gitWordOf(run.argv))).toContain(
+        'diff --numstat',
+      )
+    })
+
+    test('a system named late is found by the next /diff', async ($, on) => {
+      const { acme, world } = inAcme(on)
+
+      acme.isNamed = false
+
+      await $.session.start(Fixtures.SESSION)
+
+      const before = await $.command.run(Fixtures.DIFF)
+
+      acme.isNamed = true
+
+      const after = await $.command.run(Fixtures.DIFF)
+
+      expect(before.text).toContain("isn't in a git repository")
+      expect(after.text).toBe('Diff panel shown')
+      expect(world.runs, 'git was asked once').toHaveLength(1)
+    })
+
+    test('/clear leaves a base no longer offered', async ($, on) => {
+      const { acme, world } = inAcme(on, { stored: { 'base:/work': 'branch' } })
+
+      const drawn = async () => {
+        await world.clock.advance(Fixtures.SETTLE_MS)
+
+        return Fixtures.textOf(await $.ui.render(Fixtures.PANE))
+      }
+
+      on('command.run', { command: 'clear' }, () => ({}))
+
+      await $.session.start(Fixtures.SESSION)
+      await $.command.run(Fixtures.DIFF)
+
+      expect(await drawn()).toContain('branch vs r7')
+
+      acme.defaultBranch = null
+
+      await $.command.run(Fixtures.CLEAR)
+
+      expect(await drawn()).not.toContain('branch')
+    })
+
+    test("detect is asked again on its timer and at a turn's end", async ($, on) => {
+      const { acme, world } = inAcme(on)
+
+      const after = async (ms: number) => {
+        await world.clock.advance(ms)
+
+        return [acme.detects, acme.reads]
+      }
+
+      const tick = Limits.HEAD_POLL_MS + Fixtures.SETTLE_MS
+
+      await $.session.start(Fixtures.SESSION)
+      await $.turn.complete(TURN_END)
+
+      const unopened = await after(Limits.REVISION_POLL_MS)
+
+      await $.command.run(Fixtures.DIFF)
+
+      const opened = await after(tick)
+
+      acme.revision = '8'
+
+      const stood = await after(tick)
+
+      await $.turn.complete({ ...TURN_END, agentId: 'a1' })
+
+      const afterAgent = await after(tick)
+
+      await $.turn.complete(TURN_END)
+
+      const afterTurn = await after(tick)
+      const unmoved = await after(Limits.REVISION_POLL_MS)
+
+      await $.command.run(Fixtures.DIFF)
+      await $.turn.complete(TURN_END)
+
+      expect([
+        unopened,
+        opened,
+        stood,
+        afterAgent,
+        afterTurn,
+        unmoved,
+        await after(Limits.REVISION_POLL_MS * 2),
+      ]).toEqual([
+        [1, 0],
+        [2, 3],
+        [2, 3],
+        [2, 3],
+        [3, 4],
+        [4, 4],
+        [4, 4],
+      ])
+    })
   })
 
   describe('open-outcome-of', () => {
