@@ -22486,7 +22486,8 @@ declare module 'claude-code' {
    */
   type UiPlaceResult = {
       /**
-       * True: a surface is attached to draw the row.
+       * True: the terminal draws the row, or an attached app said it draws
+       * placed rows. Another app attached beside it may still draw none.
        */
       isPlaced: true;
       /**
