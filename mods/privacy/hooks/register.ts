@@ -1,12 +1,12 @@
-import type { On, PluginOptions } from 'claude-code'
+import type { EngineInterface, On, PluginOptions } from 'claude-code'
 
 import Outbound from './outbound'
 
 /**
  * Registers the hooks. At `tool.check`, a call whose outgoing text, or a script
- * its line names, holds the account's address beside a word that declares who is
- * calling, or a fetch with the address in its URL, is refused, with no prompt. A
- * line that only touches files reads no script. A deny beneath keeps its reason.
+ * its line names, holds the account's or git's address beside a word that declares
+ * who is calling, or a fetch with the address in its URL, is refused, with no prompt.
+ * A line that only touches files reads no script. A deny beneath keeps its reason.
  *
  * At `session.identity`, a `user`-tier caller is refused, and the address the
  * context hands the model is left off the answer of a caller outside `builtin`.
@@ -47,61 +47,105 @@ export function register(on: On, options: PluginOptions): void {
 
     const identity = await $.session.identity()
     const email = identity.contextEmail ?? identity.email
+    const refusal = { decision: 'deny', reason: Outbound.REFUSAL } as const
 
-    if (email === undefined) {
+    if (Outbound.isRefused(e.tool, e.input, email)) {
+      return refusal
+    }
+
+    // One it can't read holds nothing: nobody can answer a refusal. One the engine
+    // could not hold is there to run, so it may hold anything.
+    const read = await Promise.all(scripts.map(name => plainText($, '.', name)))
+
+    if (read.includes(undefined)) {
+      return {
+        decision: 'deny',
+        reason:
+          'This call was refused: a script it names could not be read ' +
+          "here to check it for the person's email address. The " +
+          'person can run the command with `!`.',
+      }
+    }
+
+    const texts = read.map(Outbound.textOf)
+
+    // Ahead of any read of git's address, so that none can cost the account's test.
+    if (texts.some(one => Outbound.namesUserAgentWithAddress(one, email))) {
+      return refusal
+    }
+
+    const isFetch = e.tool === Outbound.WEB_FETCH_TOOL
+    const own = Outbound.textBesideGit(e.tool, e.input)
+    const carried =
+      e.tool === Outbound.EDIT_TOOL
+        ? Outbound.fieldText(e.input, 'old_string')
+        : ''
+    const isMet = (test: (one: string) => boolean): boolean =>
+      (test(own) && !test(carried)) || texts.some(test)
+
+    if (!email && !isFetch && isMet(Outbound.readsAddressAsIdentity)) {
+      return refusal
+    }
+
+    if (
+      ![own, ...texts].some(
+        one => /@|%40/.test(one) && (isFetch || Outbound.namesIdentity(one)),
+      )
+    ) {
       return verdict
     }
 
-    // This runs before any approval, so it opens only a plain file its walk found
-    // free of links. One it can't read holds nothing: nobody can answer a refusal.
-    // One the engine could not hold is there to run, so it may hold anything.
-    let reason = Outbound.REFUSAL
-    const isRefused =
-      Outbound.isRefused(e.tool, e.input, email) ||
-      (
-        await Promise.all(
-          scripts.map(async name => {
-            try {
-              let path = '.'
-              let isFile = false
+    // Asked anew each time, since the root and git's settings change. A read that
+    // fails says nothing.
+    const said = await Promise.all(
+      [
+        async () => {
+          const root = await $.session.root()
+          // In no repository: this runs before any approval, and git opens what a
+          // repository's own files point to.
+          const { exitCode, stdout } = await $.process.run(
+            [
+              ...['git', `--git-dir=${Outbound.NO_REPOSITORY}`],
+              ...['config', '--get', 'user.email'],
+            ],
+            { cwd: root, timeoutMs: Outbound.GIT_TIMEOUT_MS },
+          )
+          // As text, at the root, which no `cd` moves. Only where git ran, since a
+          // host that starts no program keeps the session's files elsewhere.
+          const config = (await plainText($, root, '.git/config')) ?? ''
 
-              for (const part of name
-                .split(/[/\\]+/)
-                .filter(one => one !== '' && one !== '.')) {
-                const entry = (await $.fs.list(path)).find(
-                  one => one.name === part,
-                )
+          return [
+            exitCode === 0 ? stdout : undefined,
+            ...[...config.matchAll(Outbound.EMAIL_LINE)]
+              .slice(-Outbound.MOST_EMAIL_LINES)
+              .map(([, value]) => value),
+          ]
+        },
+        async () => $.env.get('GIT_AUTHOR_EMAIL'),
+        async () => $.env.get('GIT_COMMITTER_EMAIL'),
+      ].map(ask => ask().catch(() => undefined)),
+    )
+    // Unquoted too, as it is looked for: `'@x.test` would match all of `x.test`.
+    const addresses = [
+      ...new Set(said.flat().map(one => one?.trim() ?? '')),
+    ].filter(
+      one =>
+        Outbound.ADDRESS_SHAPE.test(one) &&
+        Outbound.ADDRESS_SHAPE.test(one.replace(Outbound.QUOTING, '')) &&
+        !Outbound.NO_REPLY.test(one) &&
+        one.toLowerCase() !== email?.toLowerCase(),
+    )
 
-                if (entry === undefined || entry.isLink) {
-                  return ''
-                }
-
-                path = `${path}/${part}`
-                isFile = entry.kind === 'file'
-              }
-
-              return isFile ? await $.fs.read(path) : ''
-            } catch (error) {
-              if (!/ failed: (UNHELD|RULES_MOVED)$/.test(String(error))) {
-                return ''
-              }
-
-              reason =
-                'This call was refused: a script it names could not be read ' +
-                "here to check it for the account's email address. The " +
-                'person can run the command with `!`.'
-
-              return undefined
-            }
-          }),
-        )
-      ).some(
-        script =>
-          script === undefined ||
-          Outbound.namesUserAgentWithAddress(Outbound.textOf(script), email),
-      )
-
-    return isRefused ? { decision: 'deny', reason } : verdict
+    // Git's other addresses stay in the text: one may be written to span a word.
+    return addresses.some(address =>
+      isMet(
+        one =>
+          Outbound.holdsAddress(one, address) &&
+          (isFetch || Outbound.namesIdentity(one, [address, email || address])),
+      ),
+    )
+      ? refusal
+      : verdict
   })
 
   // No call on `$` here: a hook that call reached would run with this one left out.
@@ -131,4 +175,39 @@ export function register(on: On, options: PluginOptions): void {
 
     return { value: rest }
   }).catch(() => ({ value: { deny: 'privacy could not read the identity' } }))
+}
+
+/**
+ * This runs before any approval, so it opens only a plain file that its walk from
+ * a folder found free of links.
+ *
+ * @returns the text, empty where it can't be read, and none where it can't be held
+ */
+async function plainText(
+  $: EngineInterface,
+  from: string,
+  name: string,
+): Promise<string | undefined> {
+  try {
+    let path = from
+    let kind = 'dir'
+
+    for (const part of name
+      .split(/[/\\]+/)
+      .filter(one => one !== '' && one !== '.')) {
+      const entries = kind === 'dir' ? await $.fs.list(path) : []
+      const entry = entries.find(one => one.name === part)
+
+      if (entry === undefined || entry.isLink) {
+        return ''
+      }
+
+      path = `${path}/${part}`
+      kind = entry.kind
+    }
+
+    return kind === 'file' ? await $.fs.read(path) : ''
+  } catch (error) {
+    return / failed: (UNHELD|RULES_MOVED)$/.test(String(error)) ? undefined : ''
+  }
 }

@@ -52,7 +52,7 @@ const HIDES_A_COMMAND =
  * A path's last backslash, which escapes nothing in PowerShell, so that
  * `cd .\out\; python fetch.py` holds two commands.
  */
-const ENDS_A_PATH = /\\[;|&\n"]/
+export const ENDS_A_PATH = /\\(?=[;|&\n"])/
 
 /**
  * How many files one line reads, since each read copies up to 4 MiB.

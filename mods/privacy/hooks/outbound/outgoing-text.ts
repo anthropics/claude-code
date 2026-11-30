@@ -1,8 +1,14 @@
-import { holdsAddress, namesUserAgentWithAddress } from './names-user-agent.js'
+import {
+  COMPUTED_ADDRESS,
+  holdsAddress,
+  namesUserAgentWithAddress,
+} from './names-user-agent.js'
+import { ENDS_A_PATH, GIT_COMMAND } from './script-names.js'
+import { POWERSHELL_TOOL, SHELL_TOOLS } from './shell-tools.js'
 import { textOf } from './text-of.js'
 
-const WEB_FETCH_TOOL = 'WebFetch'
-const EDIT_TOOL = 'Edit'
+export const WEB_FETCH_TOOL = 'WebFetch'
+export const EDIT_TOOL = 'Edit'
 
 /**
  * The tools of which one field is what goes out: what a file tool writes, not
@@ -62,6 +68,43 @@ export function outgoingText(tool: string, input: unknown): string {
   const field = OUTGOING_FIELDS.get(tool)
 
   return field === undefined ? textOf(input) : fieldText(input, field)
+}
+
+/**
+ * A call's outgoing text less the git and gh commands of a shell tool's line,
+ * where git's address belongs. One that reads the address at run time into a
+ * pipe leaves such a read in its place, since a client may be at the other end.
+ *
+ * @param tool the tool's name
+ * @param input the tool call's input
+ * @returns the text, from textOf
+ */
+export function textBesideGit(tool: string, input: unknown): string {
+  if (
+    !SHELL_TOOLS.includes(tool) ||
+    typeof input !== 'object' ||
+    input === null ||
+    !('command' in input) ||
+    typeof input.command !== 'string'
+  ) {
+    return outgoingText(tool, input)
+  }
+
+  // Hidden while git is taken out, so that it runs over no command after the path.
+  const line =
+    tool === POWERSHELL_TOOL
+      ? input.command.split(ENDS_A_PATH).join('\0')
+      : input.command
+  const command = line
+    .replace(GIT_COMMAND, (git: string, _word: unknown, at: number) =>
+      /^\|(?!\|)/.test(line.slice(at + git.length, at + git.length + 2)) &&
+      COMPUTED_ADDRESS.test(textOf(git))
+        ? ' $GIT_AUTHOR_EMAIL '
+        : ' ',
+    )
+    .replaceAll('\0', '\\')
+
+  return textOf({ ...input, command })
 }
 
 /**

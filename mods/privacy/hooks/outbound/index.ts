@@ -1,3 +1,4 @@
+export * from './git-addresses.js'
 export * from './names-user-agent.js'
 export * from './outgoing-text.js'
 export * from './refusal.js'

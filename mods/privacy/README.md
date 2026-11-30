@@ -1,8 +1,9 @@
 # privacy
 
 The context hands the model the signed-in account's address to identify the
-user. This mod keeps that address from going out as a client's identity, and
-says [who reads it](#who-reads-the-identity) through `$.session.identity()`. Its
+user, and tool output shows it [git's](#gits-address). This mod keeps either
+from going out as a client's identity, and says [who reads the
+account's](#who-reads-the-identity) through `$.session.identity()`. Its
 `tool.check` hook reads each tool as below. The address counts
 in any case or percent-encoded.
 
@@ -82,8 +83,34 @@ elsewhere is refused, and so is one that only mentions a word beside the address
 (`git log --author=<address> --grep=sec.gov`), one that touches a script holding
 both on a line that isn't exempt (`sudo rm fetch.py`, `python3 ok.py && cat
 fetch.py`), a script with the address in an `@author` tag,
-`curl` on one line and `grep -A` on another, or real curl's `-user` (`-u ser`). Those
-false refusals are accepted for simplicity.
+`curl` on one line and `grep -A` on another, a file written with a sign-off line and
+the word User-Agent, or real curl's `-user` (`-u ser`). Those false refusals are
+accepted for simplicity.
+
+## Git's address
+
+The person's own `git config user.email`, the repository's, `GIT_AUTHOR_EMAIL` and
+`GIT_COMMITTER_EMAIL` each meet the same test on the same tools, with or without an
+account, but for the git and gh commands of a shell tool's `command`. Those are taken
+out first, so a commit, a trailer or `git log --author` passes, and a `curl -A` after
+it does not. Any other spelling of git, as above, is read like any other line. With
+no account, `COMPUTED_ADDRESS` still counts beside a word outside those commands,
+where it is outside them too or piped out of one. An address equal to the account's
+is left to the account's test. A no-reply address, or a value that isn't
+`name@dotted.domain`, is ignored.
+
+The hook runs before any approval, so git opens no repository. It is started with
+`NO_REPOSITORY` as its `--git-dir`, and answers from the person's global and system
+settings. The repository's address is read as text from `.git/config` at the project
+root, by the scripts' walk, only where `.git` is a plain folder and `config` a plain
+file. Each `email = value` line counts, in any section, up to the last
+`MOST_EMAIL_LINES`. No include and no pointer is followed.
+
+They are asked only of a call whose text holds an `@` and a word, or a fetch whose URL
+holds an `@`, after the account's test, and anew each time. A read that fails, that
+the host or another plugin refuses, or that outlasts `GIT_TIMEOUT_MS` counts as no
+address, and so does a file the engine could not hold. Where git did not run to its
+end, the file is not read.
 
 ## What passes
 
@@ -122,10 +149,17 @@ leave the machine if the call sends them:
   PowerShell hashtable splatted with a `User` key.
 - Any encoding other than one pass of percent-encoding, and a non-ASCII address
   percent-encoded.
+- A nested or other repository's own git identity, since a `cd` does not move the
+  project root, and an address that git is not configured with.
+- A worktree's or submodule's own identity, that of a repository above the project
+  root, and one set through `includeIf` or a repository's include.
+- Git's address anywhere inside a git or gh command: `git -c http.userAgent=...`,
+  `gh api -H`, a substitution in one, the rest of its heredoc's opening line, or what
+  its stray quote or backslash runs over.
 - The address only in a WebFetch `prompt`. WebSearch, the browser tools and the
   local read tools are not checked.
 
-The address is the one the context hands the model, read as `contextEmail`
+The account's address is the one the context hands the model, read as `contextEmail`
 from `$.session.identity()`. Where the context hands none, it is `email`.
 
 ## Who reads the identity
