@@ -138,10 +138,10 @@ export function register(on: On, options: PluginOptions): void {
 
     // Git's other addresses stay in the text: one may be written to span a word.
     return addresses.some(address =>
-      isMet(
-        one =>
-          Outbound.holdsAddress(one, address) &&
-          (isFetch || Outbound.namesIdentity(one, [address, email || address])),
+      isMet(one =>
+        isFetch
+          ? Outbound.holdsAddress(one, address)
+          : Outbound.holdsAddressAsIdentity(one, [address, email || address]),
       ),
     )
       ? refusal

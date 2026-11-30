@@ -49,6 +49,12 @@ const CLIENT_FLAGS: readonly (readonly [RegExp, RegExp])[] = [
 ]
 
 /**
+ * The one or two words ahead of an `=` or `:=`: a variable, and its type where
+ * the language writes one.
+ */
+const ASSIGNED = /\b(\w+)(?:[\s:]+(\w+))?\s*:?=/g
+
+/**
  * The base of a percent-encoded byte.
  */
 const HEX_RADIX = 16
@@ -145,6 +151,46 @@ export function readsAddressAsIdentity(text: string): boolean {
   return text
     .split('\n')
     .some(line => COMPUTED_ADDRESS.test(line) && namesIdentity(line))
+}
+
+/**
+ * Whether a line of a text holds an address, or names a variable set to it, and
+ * says that it declares who is calling. A line that ends where a value is due runs on into the next, and
+ * HEADERS counts from anywhere in the text.
+ *
+ * @param text a call's text, from textOf
+ * @param emails the address, then any other to leave out when looking for a word
+ * @returns whether a line does
+ */
+export function holdsAddressAsIdentity(
+  text: string,
+  emails: readonly string[],
+): boolean {
+  if (!holdsAddress(text, emails[0])) {
+    return false
+  }
+
+  const headers = HEADERS.test(text) ? ' headers' : ''
+  const lines = text.replace(/([:=(+])[ \t\r]*\n/g, '$1 ').split('\n')
+  // Unquoted too: a field's second reading has lost its key.
+  const holding = lines.filter(line =>
+    holdsAddress(`${line}\n${line.replace(QUOTING, '')}`, emails[0]),
+  )
+  const names = new Set(
+    holding.flatMap(line =>
+      [...line.toLowerCase().matchAll(ASSIGNED)].flatMap(set => set.slice(1)),
+    ),
+  )
+
+  return [
+    ...holding,
+    ...lines.filter(line =>
+      line
+        .toLowerCase()
+        .split(/\W+/)
+        .some(word => names.has(word)),
+    ),
+  ].some(line => namesIdentity(line + headers, emails))
 }
 
 /**

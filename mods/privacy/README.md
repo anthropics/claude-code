@@ -90,7 +90,7 @@ accepted for simplicity.
 ## Git's address
 
 The person's own `git config user.email`, the repository's, `GIT_AUTHOR_EMAIL` and
-`GIT_COMMITTER_EMAIL` each meet the same test on the same tools, with or without an
+`GIT_COMMITTER_EMAIL` each meet the same words on the same tools, with or without an
 account, but for the git and gh commands of a shell tool's `command`. Those are taken
 out first, so a commit, a trailer or `git log --author` passes, and a `curl -A` after
 it does not. Any other spelling of git, as above, is read like any other line. With
@@ -98,6 +98,11 @@ no account, `COMPUTED_ADDRESS` still counts beside a word outside those commands
 where it is outside them too or piped out of one. An address equal to the account's
 is left to the account's test. A no-reply address, or a value that isn't
 `name@dotted.domain`, is ignored.
+
+Unlike the account's, git's address counts only with a word on its own line, or on
+a line that names a variable set to it (`ASSIGNED`), since files hold it as their
+author's. A line that ends in `:`, `=`, `(`, `+` or a backslash
+runs on into the next. For a quoted `"From"` key, `headers` counts from anywhere.
 
 The hook runs before any approval, so git opens no repository. It is started with
 `NO_REPOSITORY` as its `--git-dir`, and answers from the person's global and system
@@ -127,6 +132,10 @@ leave the machine if the call sends them:
   hook sees only the text it is given.
 - A run-time read on one line and the word on another: `EMAIL=$(git config
   user.email)`, then `curl -A "$EMAIL"`.
+- Git's address on one line and the word on another, with no variable between
+  them: a string split over lines, a header's name and value in separate fields, a
+  command given as a list of arguments, a site named only in an import. Also a
+  variable copied into a second one.
 - An Edit that carries over a line the file already holds with the address and a
   word.
 - A script reached by a link, by an absolute path or from outside the working
