@@ -51,8 +51,7 @@ export type TelemetryDeps = {
   isInteractive: () => Promise<boolean>
 
   /**
-   * Reads, before each batch, the build's user type and every analytics-off
-   * variable.
+   * Reads, before each batch, the user type and every analytics-off variable.
    */
   environment: () => Promise<Environment>
 

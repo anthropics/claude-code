@@ -88,20 +88,9 @@ unawaited, `await clock.settle()`, then look: the clock stays where it was.
 `$.ui.press({ plugin, key })` presses a `Button` the test rendered, as a
 click in the terminal does.
 
-`scripts/ci/typecheck-mods.sh` typechecks every mod's hooks and tests against
-`types/` and each mod's own `types/` contract, on every pull request that
-changes the CLI.
-
 `types/claude-code.d.ts` is generated, the same text byte for byte as the
-declarations embedded in the engine. Don't edit it: change the type under
-`src/plugins/functionHooks/types/`, or the shader language in
-`src/plugins/functionHooks/shader-language/shader.d.ts.txt`, and run
-
-    bun scripts/generate-plugin-dts.ts
-
-A required test fails while it is stale, and names that command. The copy holds
-no tool table, whose held-back names can't be published, so a tool's input is
-untyped here and a hook that reads, say, a Read's `file_path` narrows it.
+declarations embedded in the engine. It holds no tool table, so a tool's input
+is untyped here and a hook that reads, say, a Read's `file_path` narrows it.
 
 ## Composing mods: noun contracts
 

@@ -3,7 +3,7 @@
  * install's device id, and the signed-in account's ids and address.
  *
  * Each is undefined when the config has none or cannot be read; the address
- * rides only on an internal build's rows, as the CLI's own does.
+ * rides only where it does on the CLI's own rows.
  */
 export type Identity = {
   readonly deviceId: string | undefined

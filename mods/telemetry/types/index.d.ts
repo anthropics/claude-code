@@ -26,7 +26,7 @@ export type Telemetry = {
    * with the next batch; resolves once queued, rejects a malformed entry.
    *
    * A built-in names itself in `event`; one already named `tengu_…` is sent
-   * as named. An official plugin's is sent as `tengu_plugin_<name>__<event>`,
+   * as named. An official plugin's goes as a built-in's `<name>__<event>`,
    * and one named `tengu_…` is refused. A value is a finite number, a boolean
    * or a TelemetryChoice, at most 20 of them; free text is refused. One
    * input, as every op on `$` takes. Whether a batch went out is a line in

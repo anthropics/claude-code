@@ -9,11 +9,11 @@ import { plausibleUuid } from './plausible-uuid'
  * minted for this install, and the account it is signed in to.
  *
  * A config that is missing, unreadable or not JSON yields an identity with
- * nothing in it; the address is kept on an internal build alone.
+ * nothing in it.
  *
  * @param read reads a file as text
  * @param location where the config is
- * @param isInternal whether this is an internal build
+ * @param isInternal whether the address is kept
  * @returns the identity, each field undefined unless the config has it
  */
 export async function identityOf(

@@ -27,7 +27,7 @@ ingest that still refuses, drops the batch; each outcome is one line in the
 debug log.
 
 An official plugin's rows go under its own name: its event `<event>` is sent
-as `tengu_plugin_<name>__<event>`, its feature `<feature>` is marked as
+as a built-in's `<name>__<event>` is, its feature `<feature>` is marked as
 `plugin_<name>__<feature>`, and each row carries the plugin's id
 (`<plugin>@<marketplace>`) as `pluginId`. `<name>` is the first half of the
 id in lowercase, its words of letters and digits joined by one `_`, cut at 48
@@ -59,8 +59,7 @@ Vertex, Foundry and kin) the host does not manage, on a cloud gateway
 deployment with its own OAuth URL. Each is read through `$.env` and
 `$.settings` before every batch, so a session that has since moved to a
 third-party provider or a gateway sends nothing more; when the switches
-cannot be read, nothing is sent either. The row's `user_type` is `ant`
-when `USER_TYPE` says so, else `external`.
+cannot be read, nothing is sent either.
 
 Nothing free-form reaches a row. An event name, a feature name and a `reason`
 are snake_case tokens. A property key and a Choice's member are lowercase
