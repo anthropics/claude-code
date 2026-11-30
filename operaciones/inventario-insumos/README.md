@@ -7,9 +7,22 @@ limpieza) al cierre de cada jornada, sincronizado con el registro de rutas
 completadas. Stack: **Supabase** (datos + lógica) · **n8n** (orquestación) ·
 **AppSheet** (captura del operador) · **Gmail** (alertas de reorden).
 
-> **Estado:** DESPLEGADO en Supabase `gp-inventario` (ref `dflfvqiwvwvpzspspjfd`) y
-> workflow CREADO en n8n (`ukdlxyeB035LbS7q`, inactivo hasta vincular credenciales).
-> Este paquete refleja lo que está en producción, no un diseño teórico.
+> **Estado:** 01-05 DESPLEGADOS en Supabase `gp-inventario` (ref `dflfvqiwvwvpzspspjfd`).
+> **06 (sincronización con SimpliRoute) ESCRITO, PENDIENTE DE APLICAR**: el proyecto
+> de Supabase está pausado. Workflow n8n `ukdlxyeB035LbS7q` creado, inactivo.
+
+## Hallazgo (2026-11): el inventario nunca se descontó
+Las rutas completadas viven en **SimpliRoute**. El puente `gp-simpliroute-sync`
+ya promovió ~7,400 servicios (≈6,500 completados, 18-ago → nov) a `servicios`,
+pero **sin `ruta_id`**, y `rutas` estaba vacía. Como el descuento funciona por
+ruta, **no se había descontado un solo insumo**. `06_sync_rutas_simpliroute.sql`
+cierra ese hueco: crea las rutas desde SimpliRoute, liga los servicios y
+descuenta al cerrar cada ruta, cada hora vía pg_cron.
+
+```
+SimpliRoute ─(n8n :10)─► visitas_raw ─(pg_cron :20)─► servicios ─(pg_cron :25)─► rutas + descuento
+                                                                     └─ 20:30 n8n: respaldo + email de reorden
+```
 
 ---
 
@@ -46,13 +59,14 @@ Operador cierra ruta en AppSheet ─► Webhook n8n ─► procesar_cierre_ruta(
 | Vistas y KPIs | Supabase | `sql/03_vistas_kpi.sql` |
 | Catálogo + existencias MTY + BOM | Supabase | `sql/04_datos_semilla.sql` |
 | Endurecimiento de seguridad | Supabase | `sql/05_hardening.sql` |
+| **Rutas SimpliRoute → inventario** (cron horario, cierre 20:30, complemento, corte, conteo físico) | Supabase + pg_cron | `sql/06_sync_rutas_simpliroute.sql` |
 | Orquestación (webhook + respaldo 20:30 + alerta) | n8n | `n8n/workflow-cierre-ruta.md` |
 | Cierre de ruta y consumo real | AppSheet | `appsheet/cierre-ruta.md` |
 | Procedimiento operativo | — | `docs/SOP-cierre-jornada-insumos.md` |
 
 ### Orden de despliegue en Supabase
 ```
-01_schema → 02_funciones_triggers → 03_vistas_kpi → 04_datos_semilla → 05_hardening
+01_schema → 02_funciones_triggers → 03_vistas_kpi → 04_datos_semilla → 05_hardening → 06_sync_rutas_simpliroute
 ```
 Requisitos previos: tablas `sucursales`, `operadores`, `rutas`, `servicios` (ya existen en GP).
 
@@ -76,8 +90,13 @@ Probado end-to-end contra el Supabase real (transacción auto-revertida, sin res
 - Costo de insumos por ruta visible en `rutas.costo_insumos`.
 
 ## SIGUIENTE ACCIÓN (Eduardo)
-1. En n8n: vincular la credencial **Supabase account** en los 3 nodos HTTP y **Gmail
-   account** en el nodo de correo; conectar el webhook en AppSheet; activar.
-2. Ajustar recetas de consumo (BOM), costos y stock inicial de MTY a la realidad.
-3. Al dar de alta **QRO**, sembrar sus existencias y agregar su `procesar_cierre_dia`.
-4. Cuando haya WhatsApp/Troncalnet en n8n, cambiar el canal de alerta (hoy es email).
+1. **Reactivar el proyecto Supabase `gp-inventario`** (está pausado: también
+   detiene la ingesta de SimpliRoute y el dashboard de operadores).
+2. Aplicar `sql/06_sync_rutas_simpliroute.sql` y ajustar `insumos_config.fecha_corte`
+   al día del primer conteo físico.
+3. Ese día, **contar el almacén** y capturarlo con `registrar_conteo_fisico(1, '{...}')`.
+4. Revisar `v_insumos_parametros_sugeridos` y actualizar `stock_minimo` /
+   `stock_reorden` (los sembrados en agosto cubren pocos días al ritmo real).
+5. En n8n (`ukdlxyeB035LbS7q`): cambiar el nodo de 20:30 a
+   `rpc/sincronizar_inventario_rutas`, zona horaria America/Monterrey, y activar.
+6. QRO: cuando entre al puente de SimpliRoute, sembrar sus existencias.
