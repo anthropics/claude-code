@@ -6701,6 +6701,8 @@ declare module 'claude-code' {
        *
        * A client's Stop fires per request, so one sent two ways may fire twice;
        * with no turn running it fires in a headless session, not at a terminal.
+       * A client's Stop may come from another session or from the app itself:
+       * `e.source` tells those from the person's.
        * Never for send now, a priority message, `$.turn.abort` or a denied
        * permission. Observe; `next(e)` echoes `{ isTurnRunning }`. The Stop goes
        * on whatever a hook does, and input it queues is refused until
@@ -7757,7 +7759,7 @@ declare module 'claude-code' {
    */
   export type HookFor<P extends Pattern> = P extends '*' ? AnyEventHook : P extends EventName ? Events[P] : GlobHook<P>;
 
-  type HookInput = PreToolUseHookInput | PostToolUseHookInput | PostToolUseFailureHookInput | PostToolBatchHookInput | PermissionDeniedHookInput | NotificationHookInput | UserPromptSubmitHookInput | UserPromptExpansionHookInput | SessionStartHookInput | SessionEndHookInput | StopHookInput | StopFailureHookInput | SubagentStartHookInput | SubagentStopHookInput | PreCompactHookInput | PostCompactHookInput | PreModelSwitchHookInput | PostModelSwitchHookInput | PermissionRequestHookInput | SetupHookInput | TeammateIdleHookInput | TaskCreatedHookInput | TaskCompletedHookInput | ElicitationHookInput | ElicitationResultHookInput | ConfigChangeHookInput | InstructionsLoadedHookInput | WorktreeCreateHookInput | WorktreeRemoveHookInput | CwdChangedHookInput | FileChangedHookInput | DirectoryAddedHookInput | MessageDisplayHookInput | PreSkillShellCommandHookInput;
+  type HookInput = PreToolUseHookInput | PostToolUseHookInput | PostToolUseFailureHookInput | PostToolBatchHookInput | PermissionDeniedHookInput | NotificationHookInput | UserPromptSubmitHookInput | UserPromptExpansionHookInput | SessionStartHookInput | SessionEndHookInput | StopHookInput | StopFailureHookInput | InterruptHookInput | SubagentStartHookInput | SubagentStopHookInput | PreCompactHookInput | PostCompactHookInput | PreModelSwitchHookInput | PostModelSwitchHookInput | PermissionRequestHookInput | SetupHookInput | TeammateIdleHookInput | TaskCreatedHookInput | TaskCompletedHookInput | ElicitationHookInput | ElicitationResultHookInput | ConfigChangeHookInput | InstructionsLoadedHookInput | WorktreeCreateHookInput | WorktreeRemoveHookInput | CwdChangedHookInput | FileChangedHookInput | DirectoryAddedHookInput | MessageDisplayHookInput | PreSkillShellCommandHookInput;
 
   /**
    * The hook event `E` takes: an async generator over its chunks for a
@@ -8268,6 +8270,25 @@ declare module 'claude-code' {
       globs?: string[];
       trigger_file_path?: string;
       parent_file_path?: string;
+  };
+
+  /**
+   * Hook input for the Interrupt event. Fires once when an interrupt ends the main conversation's turn, except where the work goes on by itself or Claude Code is exiting. Its output is ignored.
+   */
+  type InterruptHookInput = BaseHookInput & {
+      hook_event_name: 'Interrupt';
+      /**
+       * Who stopped the turn. "session": another session's Claude. "system": a PermissionRequest hook, a plugin, a permission check, or an app or service that says it acted by itself. "user": a person, and any client request or denial that does not say who sent it, such as an SDK program's interrupt().
+       */
+      source: 'user' | 'session' | 'system';
+      /**
+       * What ended the turn: a Stop (Esc, Ctrl+C, an interrupt request), a denied permission, a return to an earlier message or to edit the prompt, or anything else.
+       */
+      reason: 'stop' | 'permission_denied' | 'rewind' | 'other';
+      /**
+       * How the stop arrived, where that is known: at this terminal, or as a request from an app, a phone, an SDK program or a service.
+       */
+      via?: 'terminal' | 'client';
   };
 
   /**
@@ -18021,7 +18042,7 @@ declare module 'claude-code' {
   };
 
   /**
-   * The input of `session.stop`: what the person's Stop found.
+   * The input of `session.stop`: what the Stop found and who sent it.
    *
    * The engine's record: a hook observes, and `next(e)` passes it on.
    */
@@ -18031,6 +18052,19 @@ declare module 'claude-code' {
        * also a command the person waits on); a prompt not yet started reads false.
        */
       isTurnRunning: boolean;
+      /**
+       * Who sent the Stop: `session` is another session's Claude, `system` an app
+       * or service that says it acted by itself, `user` any other sender.
+       *
+       * A client's Stop that does not say reads `user`, an SDK program's too. The
+       * engine always sets it. Pinned: one left out of `next(e)` is kept.
+       */
+      source?: 'user' | 'session' | 'system';
+      /**
+       * How the Stop arrived: a key at this `terminal`, or a request from a
+       * `client` (an app, a phone, an SDK program, a service). Pinned as `source` is.
+       */
+      via?: 'terminal' | 'client';
   };
 
   /**

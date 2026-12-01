@@ -1,4 +1,4 @@
-import { cellKindOf } from './cell-kind-of'
+import { nameKindOf } from './name-kind-of'
 import type Types from './types'
 
 /**
@@ -8,8 +8,7 @@ import type Types from './types'
  * @returns whether that first row reads as a header
  */
 export const hasHeaderRow = (columns: Types.Column[]): boolean =>
-  columns.every(column => cellKindOf(column.name) === 'text') ||
+  columns.every(column => nameKindOf(column) === 'text') ||
   columns.some(
-    column =>
-      column.name !== '' && !column.cellsByKind.has(cellKindOf(column.name)),
+    column => column.name !== '' && !column.cellsByKind.has(nameKindOf(column)),
   )
