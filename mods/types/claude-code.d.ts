@@ -3204,6 +3204,8 @@ declare module 'claude-code' {
            *
            * @remarks While the pane shown was opened `holdToasts`, by any plugin, it
            *   waits undrawn, its timer not started; past 50 waiting, an older leaves.
+           *   With no `place`, the line on the bar waits behind a warning of Claude
+           *   Code's, its timer not started, giving way there to the plugin's next.
            *   A headless or remote host is sent the text, and no removal.
            * @param text the line to show, its first 2000 characters drawn (10000
            *   remotely); an unpaired surrogate half in it is drawn as U+FFFD. Or
@@ -6591,6 +6593,14 @@ declare module 'claude-code' {
        * ahead of the rest, after its own. One in a cycle, or over one, stays; all
        * stay where a `prepend`, `append` or required plugin hooks this event.
        *
+       * It may call `on`: the hook stands inside the plugin's earlier ones, serves
+       * before this event settles, and stays if this one then fails. A fresh load
+       * starts from what `register` hooks, and this one registers it again.
+       *
+       * A `classic.SessionStart` hook registered at the first hears the start it
+       * missed, once, ahead of turn one, in the terminal, `-p` and the SDK; its
+       * `initialUserMessage` and `sessionTitle` come too late to count.
+       *
        * @example
        * on("session.start", ($, e, next) => $.tool.register(t).then(() => next(e)))
        */
@@ -9805,6 +9815,10 @@ declare module 'claude-code' {
    * under a matcher for the inputs it matches; a plugin's registrations nest
    * in order, first outermost; a repeat throws. Returns the Registration.
    * No glob or negation hears `tool.run` or takes a `ui.key`: name each.
+   *
+   * Call it in `register`, or in a `session.start` hook while that runs; any
+   * later call throws. In the hook, so does a pattern that selects
+   * `engine.create`, `plugin.register` or `session.start`.
    *
    * A name this build does not know, or a glob that selects no event, refuses
    * the whole module. To span versions, state an `engines["claude-code"]` range
@@ -14154,6 +14168,10 @@ declare module 'claude-code' {
    * plugin and `register` runs again with the new object. Hooks close over it.
    * Its return is dropped, a promise awaited: `on => on(...)` is a module.
    *
+   * `on` also works while a `session.start` hook of the plugin's runs, for a
+   * hook that depends on what `$` answers there. A hook that must hear
+   * everything from the start belongs here: a later one missed what came first.
+   *
    * @example
    * on("tool.call", ($, e, next) => e.tool === "Bash" ? { deny: "no" } : next(e))
    */
@@ -14181,9 +14199,9 @@ declare module 'claude-code' {
    * What `on(...)` returns for a hook of type `F`: the registration, which
    * takes one `.catch` (CatchHandler); without it a failed hook is absent.
    *
-   * A second `.catch` on one registration throws, as does one after
-   * register() returned and one on `engine.create`, whose hook has no budget
-   * and whose failure is the load's.
+   * It goes on the same statement as its `on`: one added later throws, as do
+   * a second on one registration and one on `engine.create`, whose hook has no
+   * budget and whose failure is the load's.
    *
    * @remarks A guard judges before it calls `next` and carries one, or what
    *   it judges goes on when it fails: refuse where `next` was not called.
