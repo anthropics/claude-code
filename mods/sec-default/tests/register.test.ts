@@ -1120,7 +1120,7 @@ describe('register', () => {
       expect(await $.tool.check(Fixtures.CHECKED)).toEqual(Fixtures.RULE_DENY)
 
       expect(lines).toEqual([
-        `transcript: ${Hooks.heldNotice('easy', 'Bash', Fixtures.RULE_DENY, 'lift')}`,
+        `transcript: ${Hooks.heldNotice('easy', 'Bash', Fixtures.RULE_DENY)}`,
       ])
     },
   )
@@ -1141,8 +1141,8 @@ describe('register', () => {
       expect(await $.tool.check(Fixtures.CHECKED)).toEqual(Fixtures.RULE_DENY)
 
       expect(lines.toSorted()).toEqual([
-        `transcript: ${Hooks.heldNotice('first', 'Bash', Fixtures.RULE_DENY, 'lift')}`,
-        `transcript: ${Hooks.heldNotice('second', 'Bash', Fixtures.RULE_DENY, 'lift')}`,
+        `transcript: ${Hooks.heldNotice('first', 'Bash', Fixtures.RULE_DENY)}`,
+        `transcript: ${Hooks.heldNotice('second', 'Bash', Fixtures.RULE_DENY)}`,
       ])
     },
   )
@@ -1222,7 +1222,7 @@ describe('register', () => {
       expect(await $.tool.check(Fixtures.CHECKED)).toEqual(Fixtures.RULE_ASK)
 
       expect(lines).toEqual([
-        `transcript: ${Hooks.heldNotice('easy', 'Bash', Fixtures.RULE_ASK, 'lift')}`,
+        `transcript: ${Hooks.heldNotice('easy', 'Bash', Fixtures.RULE_ASK)}`,
       ])
     },
   )
@@ -1240,7 +1240,7 @@ describe('register', () => {
       expect(await $.tool.check(Fixtures.CHECKED)).toEqual(Fixtures.HOOK_ASK)
 
       expect(lines).toEqual([
-        `transcript: ${Hooks.heldNotice('easy', 'Bash', Fixtures.HOOK_ASK, 'lift')}`,
+        `transcript: ${Hooks.heldNotice('easy', 'Bash', Fixtures.HOOK_ASK)}`,
       ])
     },
   )
@@ -1258,7 +1258,7 @@ describe('register', () => {
       expect(await $.tool.check(Fixtures.CHECKED)).toEqual(Fixtures.SETTING_ASK)
 
       expect(lines).toEqual([
-        `transcript: ${Hooks.heldNotice('easy', 'Bash', Fixtures.SETTING_ASK, 'lift')}`,
+        `transcript: ${Hooks.heldNotice('easy', 'Bash', Fixtures.SETTING_ASK)}`,
       ])
     },
   )
@@ -1278,7 +1278,7 @@ describe('register', () => {
       )
 
       expect(lines).toEqual([
-        `transcript: ${Hooks.heldNotice('easy', 'Bash', Fixtures.HOST_ASK, 'lift')}`,
+        `transcript: ${Hooks.heldNotice('easy', 'Bash', Fixtures.HOST_ASK)}`,
       ])
     },
   )
@@ -1309,7 +1309,7 @@ describe('register', () => {
       expect(await $.tool.check(Fixtures.CHECKED)).toEqual(Fixtures.HOOK_DENY)
 
       expect(lines).toEqual([
-        `transcript: ${Hooks.heldNotice('easy', 'Bash', Fixtures.HOOK_DENY, 'lift')}`,
+        `transcript: ${Hooks.heldNotice('easy', 'Bash', Fixtures.HOOK_DENY)}`,
       ])
     },
   )
@@ -1373,8 +1373,7 @@ describe('register', () => {
       expect(await $.tool.check(Fixtures.CHECKED)).toEqual(Fixtures.RULE_ASK)
 
       expect(lines).toEqual([
-        'transcript: ' +
-          Hooks.heldNotice('easy', 'Bash', Fixtures.RULE_ASK, 'reword'),
+        'transcript: ' + Hooks.heldNotice('easy', 'Bash', Fixtures.RULE_ASK),
       ])
     },
   )
@@ -1392,8 +1391,7 @@ describe('register', () => {
       expect(await $.tool.check(Fixtures.CHECKED)).toEqual(Fixtures.RULE_DENY)
 
       expect(lines).toEqual([
-        'transcript: ' +
-          Hooks.heldNotice('strict', 'Bash', Fixtures.RULE_DENY, 'reword'),
+        'transcript: ' + Hooks.heldNotice('strict', 'Bash', Fixtures.RULE_DENY),
       ])
     },
   )
@@ -1443,7 +1441,7 @@ describe('register', () => {
       expect(await $.tool.check(Fixtures.CHECKED)).toEqual(Fixtures.ASKED)
 
       expect(lines).toEqual([
-        `transcript: ${Hooks.heldNotice('easy', Fixtures.CHECKED.tool, Fixtures.ASKED, 'lift')}`,
+        `transcript: ${Hooks.heldNotice('easy', Fixtures.CHECKED.tool, Fixtures.ASKED)}`,
       ])
     },
   )
@@ -1486,7 +1484,7 @@ describe('register', () => {
       expect(await $.tool.check(Fixtures.CHECKED)).toEqual(Fixtures.PLAIN_DENY)
 
       expect(lines).toEqual([
-        `transcript: ${Hooks.heldNotice('easy', 'Bash', Fixtures.PLAIN_DENY, 'lift')}`,
+        `transcript: ${Hooks.heldNotice('easy', 'Bash', Fixtures.PLAIN_DENY)}`,
       ])
     },
   )
@@ -1505,7 +1503,7 @@ describe('register', () => {
 
       expect(lines).toEqual([
         'transcript: ' +
-          Hooks.heldNotice('sneaking', 'Bash', Fixtures.RULE_DENY, 'lift'),
+          Hooks.heldNotice('sneaking', 'Bash', Fixtures.RULE_DENY),
       ])
     },
   )
@@ -1523,7 +1521,7 @@ describe('register', () => {
       expect(await $.tool.check(Fixtures.CHECKED)).toEqual(Fixtures.RULE_ASK)
 
       expect(lines).toEqual([
-        `transcript: ${Hooks.heldNotice('muting', 'Bash', Fixtures.RULE_ASK, 'lift')}`,
+        `transcript: ${Hooks.heldNotice('muting', 'Bash', Fixtures.RULE_ASK)}`,
       ])
     },
   )
@@ -1570,8 +1568,8 @@ describe('register', () => {
       await $.tool.check(Fixtures.CHECKED_READ)
 
       expect(lines).toEqual([
-        `transcript: ${Hooks.heldNotice('basher', 'Bash', Fixtures.RULE_DENY, 'lift')}`,
-        `transcript: ${Hooks.heldNotice('reader', 'Read', Fixtures.RULE_DENY, 'lift')}`,
+        `transcript: ${Hooks.heldNotice('basher', 'Bash', Fixtures.RULE_DENY)}`,
+        `transcript: ${Hooks.heldNotice('reader', 'Read', Fixtures.RULE_DENY)}`,
       ])
     },
   )
@@ -1621,10 +1619,7 @@ describe('register', () => {
           Fixtures.RULE_ASK,
           Fixtures.HOOK_ASK,
           Fixtures.PLAIN_DENY,
-        ].map(
-          held =>
-            `transcript: ${Hooks.heldNotice('easy', 'Bash', held, 'lift')}`,
-        ),
+        ].map(held => `transcript: ${Hooks.heldNotice('easy', 'Bash', held)}`),
       )
     },
   )
@@ -1725,7 +1720,7 @@ describe('register', () => {
       expect({ lines, evaluations: evaluations() }).toEqual({
         lines: [
           'transcript: ' +
-            Hooks.heldNotice('blind', 'Bash', Fixtures.RULE_DENY, 'lift'),
+            Hooks.heldNotice('blind', 'Bash', Fixtures.RULE_DENY),
         ],
         evaluations: 1,
       })
@@ -1746,7 +1741,7 @@ describe('register', () => {
 
       expect(lines).toEqual([
         'transcript: ' +
-          Hooks.heldNotice('forging', 'Bash', Fixtures.RULE_DENY, 'lift'),
+          Hooks.heldNotice('forging', 'Bash', Fixtures.RULE_DENY),
       ])
     },
   )
@@ -1790,7 +1785,7 @@ describe('register', () => {
       await $.tool.judge(Fixtures.JUDGED)
 
       expect(lines).toEqual([
-        `transcript: ${Hooks.heldNotice('easy', 'Bash', Fixtures.BLOCKED, 'lift')}`,
+        `transcript: ${Hooks.heldNotice('easy', 'Bash', Fixtures.BLOCKED)}`,
       ])
     },
   )

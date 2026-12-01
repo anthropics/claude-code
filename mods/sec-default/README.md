@@ -306,12 +306,13 @@ tighten one:
   can have the rules evaluated on one command and another run; a rewrite
   belongs to `tool.call`, which runs before any of this.
 - The person is told once for each name and kind in a session, in the
-  transcript and the debug log: `<plugin> tried to lift a deny rule in your
-  settings from a <tool> call (<rule>); the deny rule holds over the plugins
-  you install (allowModsToOverrideDenyRules)`, or `tried to reword` where
-  the decision was kept and its words or its rule were not. The kinds are `a deny rule`,
-  `an ask rule`, `a <event> hook's ask`, `a <key> setting's ask`, `a
-  <plugin>'s ask`, `an ask cap`, `a permission prompt` (an ask that names nothing) and `a refusal` (a deny that names no rule); only the two rule kinds
+  transcript and the debug log: `The deny rule in your settings (<rule>)
+  stands over <plugin>'s answer on this <tool> call
+  (allowModsToOverrideDenyRules)`. The line is the same whether the answer
+  was looser or kept the decision under other words or another rule. The
+  kinds are `deny rule`, `ask rule`, `<event> hook's ask`, `<key> setting's
+  ask`, `<plugin>'s ask`, `ask cap`, `permission prompt` (an ask that names
+  nothing) and `refusal` (a deny that names no rule); only the two rule kinds
   carry `in your settings` and a rule. Plugins the
   engine ran as one
   batch are named together, as it names them (`audit+easy`). A plain `-p`

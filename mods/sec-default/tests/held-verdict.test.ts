@@ -53,17 +53,15 @@ describe('held-verdict', () => {
         { ...Fixtures.HOST_ASK, ...Fixtures.SETTING_ASK, ...Fixtures.HOOK_ASK },
         { ...Fixtures.HOST_ASK, ...Fixtures.SETTING_ASK },
         Fixtures.HOST_ASK,
-      ].map(held => Hooks.heldNotice('easy', 'Bash', held, 'lift')),
+      ].map(held => Hooks.heldNotice('easy', 'Bash', held)),
     ).toEqual(
       [
-        "a PreToolUse hook's ask from a Bash call; the PreToolUse hook's ask",
-        "a permissions.blockReadsOutsideWorkingDirectories setting's ask " +
-          'from a Bash call; the ' +
-          "permissions.blockReadsOutsideWorkingDirectories setting's ask",
-        'a permission prompt from a Bash call; the permission prompt',
+        "PreToolUse hook's ask",
+        "permissions.blockReadsOutsideWorkingDirectories setting's ask",
+        'permission prompt',
       ].map(
-        middle =>
-          `easy tried to lift ${middle} holds over the plugins you install ` +
+        standing =>
+          `The ${standing} stands over easy's answer on this Bash call ` +
           '(allowModsToOverrideDenyRules)',
       ),
     )
@@ -126,21 +124,18 @@ describe('held-verdict', () => {
         Fixtures.HOOK_ASK,
         Fixtures.HOOK_DENY,
         Fixtures.PLAIN_DENY,
-      ].map(held => Hooks.heldNotice('easy', 'Bash', held, 'lift')),
+      ].map(held => Hooks.heldNotice('easy', 'Bash', held)),
     ).toEqual(
       [
-        'a deny rule in your settings from a Bash call (Bash(echo *)); ' +
-          'the deny rule',
-        'an ask rule in your settings from a Bash call (Bash(echo *)); ' +
-          'the ask rule',
-        'an ask rule in your settings from a Bash call (Bash(echo *)); ' +
-          'the ask rule',
-        "a PreToolUse hook's ask from a Bash call; the PreToolUse hook's ask",
-        'a refusal from a Bash call; the refusal',
-        'a refusal from a Bash call; the refusal',
+        'deny rule in your settings (Bash(echo *))',
+        'ask rule in your settings (Bash(echo *))',
+        'ask rule in your settings (Bash(echo *))',
+        "PreToolUse hook's ask",
+        'refusal',
+        'refusal',
       ].map(
-        middle =>
-          `easy tried to lift ${middle} holds over the plugins you install ` +
+        standing =>
+          `The ${standing} stands over easy's answer on this Bash call ` +
           '(allowModsToOverrideDenyRules)',
       ),
     )

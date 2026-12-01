@@ -406,10 +406,7 @@ export function register(on: On) {
       return answer
     }
 
-    const lines = HeldVerdict.untoldNotices(told, mods, e.tool, {
-      held,
-      answer,
-    })
+    const lines = HeldVerdict.untoldNotices(told, mods, e.tool, held)
 
     for (const line of lines) {
       $.ui.log(line)
@@ -487,7 +484,7 @@ export function register(on: On) {
       held.decision === 'deny' ||
       (held.decision === 'ask' && held.plugin !== undefined)
     const lines = isTold
-      ? HeldVerdict.untoldNotices(told, mods, e.tool, { held, answer })
+      ? HeldVerdict.untoldNotices(told, mods, e.tool, held)
       : []
 
     for (const line of lines) {
