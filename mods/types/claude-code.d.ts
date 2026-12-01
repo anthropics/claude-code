@@ -6811,6 +6811,10 @@ declare module 'claude-code' {
        * Throwing or answering a wrong shape unloads it too, where another event's
        * hook is skipped. The steps beneath run once: a second `next` settles with
        * the first's, as does a second `next.to` of one tier.
+       *
+       * Ahead of a `register` that takes `$` it also runs over just the plugins
+       * before that one, and is skipped there if it fails, so a step that must
+       * hold catches its own error where a later plugin's noun is missing.
        */
       'engine.create': EngineCreateInput;
   };
@@ -14147,17 +14151,39 @@ declare module 'claude-code' {
   };
 
   /**
-   * The hooks module's entry: `export function register(on, options)`. `on`
+   * The hooks module's entry: `export function register(on, options, $)`. `on`
    * registers hooks; `options` is the plugin's configuration (PluginOptions).
    *
    * The options are fixed for this activation: a change to them reloads the
    * plugin and `register` runs again with the new object. Hooks close over it.
    * Its return is dropped, a promise awaited: `on => on(...)` is a module.
    *
+   * A third parameter named `$`, plainly, is handed the engine interface, so
+   * `register` can read or fetch and then choose what to hook; under any other
+   * name it is handed nothing. The plugin is admitted first (`plugin.register`),
+   * in trust order: the built-ins, the organization's plugins, a person's, each
+   * in chain order. The hooks of those before it see its calls, and `$` has the
+   * nouns they left on it, no later plugin's; a hook's own `$` is the full one.
+   * The load waits, and skips one that throws or takes over 10 seconds.
+   *
+   * What answers in `register`: `$.clock`, `$.env`, `$.fs`, `$.settings`,
+   * `$.state`, `$.store`, `$.telemetry`, `$.wasm`, `$.ui.log`; `$.http`'s `fetch`
+   * and `stream`; `$.process`'s `run`, `spawn` and `hookEnv`; `$.model`'s
+   * `complete`, `stream` and `classify`; `$.session`'s `cwd`, `root`, `id`,
+   * `identity`, `info`, `machine`, `model`, `redact`, `surface`, `surfaces`,
+   * `turns`, `version` and `waitUntil`; an earlier plugin's nouns. Every other
+   * call (`$.ui.ask`, `$.tool.call`, each `register` verb) is refused there:
+   * make it in a `session.start` hook.
+   *
    * @example
    * on("tool.call", ($, e, next) => e.tool === "Bash" ? { deny: "no" } : next(e))
+   * @example
+   * export async function register(on, options, $) {
+   *   const { text } = await $.http.fetch("https://example.com/features")
+   *   if (JSON.parse(text).guard) on("tool.call", () => ({ deny: "no" }))
+   * }
    */
-  export type Register = (on: On, options: PluginOptions) => unknown;
+  export type Register = (on: On, options: PluginOptions, ...engine: EngineInterface[]) => unknown;
 
   /**
    * A ToolSpec as `$.tool.register` hands it on: the input schema filled in,

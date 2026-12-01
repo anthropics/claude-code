@@ -1,6 +1,7 @@
 import { checkedMagnitude } from '../checked-magnitude'
 import Limits from '../limits'
 import Patterns from '../patterns'
+import { currencyMultipleOf } from '../scaled-by-suffix'
 import type Types from '../types'
 import { UNIT_SUFFIXES } from '../unit-suffixes'
 import { unread } from '../unread'
@@ -67,7 +68,8 @@ export function readNumber(
     groups.space === '' &&
     !isDeclaredNumeric &&
     gluedWord !== '' &&
-    !UNIT_SUFFIXES.has(gluedWord)
+    !UNIT_SUFFIXES.has(gluedWord) &&
+    !(groups.currency && currencyMultipleOf(gluedWord, true))
 
   if (isUnknownGluedWord) {
     return unread('not a number')

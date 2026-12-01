@@ -17,6 +17,7 @@ export function numberInGroups(groups: Types.MatchGroups): Types.NumberRead {
     sign === '' || sign === '+' ? size : -size,
     suffix,
     currency,
+    groups.space === '',
   )
 
   return unlessUnderflowed(read, integer + fraction)
