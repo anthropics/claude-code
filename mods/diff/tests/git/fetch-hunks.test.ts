@@ -89,6 +89,8 @@ describe('fetch-hunks', () => {
       'diff.relative=false',
       '-c',
       'core.quotePath=false',
+      '-c',
+      'diff.suppressBlankEmpty=false',
       'diff',
       '--no-ext-diff',
       '--no-textconv',
