@@ -2074,8 +2074,8 @@ declare module 'claude-code' {
        *
        * It raises `ui.focus` as a Button's does. Without it the Client is still a
        * stop of that ring (Tab, `$.ui.focus` by `key`) once it listens for keys.
-       * In any other seat or site it is ignored and a click alone gives the keys.
-       * The terminal's so far: other surfaces draw the Client without it.
+       * In any other seat or site it is ignored, and on the terminal a click alone
+       * gives the keys. The desktop app reads it too, where supported.
        *
        * @example
        * <Client key="board" module="./board.tsx" flexGrow={1} autoFocus />
@@ -2175,8 +2175,9 @@ declare module 'claude-code' {
        * Sets the instance's key listener (one; a later call replaces it), reached
        * while it has the focus: a click, or a full pane's ring (Tab, `autoFocus`).
        *
-       * Escape returns the keys to the prompt. After a click it keeps them over an
-       * ask or a key that leaves its pane, until Escape or a click elsewhere.
+       * Escape returns the keys to the prompt. On the terminal, after a click it
+       * keeps them over an ask or a key that leaves its pane, until Escape or a
+       * click elsewhere.
        */
       onKey: (fn: (event: ClientKeyEvent) => void) => () => void;
       /**
@@ -10827,6 +10828,9 @@ declare module 'claude-code' {
        * any other such key does nothing. A dialog that takes the window takes no
        * Yes until the keys have been still a moment. Off the fullscreen layout it
        * is the tallest inline seat, and props say `inline`.
+       * Where supported, the desktop app's Code tab seats it as the pane's
+       * expanded view, in the window whose person just sent or pressed; Escape,
+       * collapsing it, or text or a paste the pane does not use leaves.
        *
        * @remarks Each open sets it anew. A `ui.open` hook may set or drop it. An
        *   unasked open keeps a standing `"full"` (a retitle) but never earns one;
@@ -22102,6 +22106,8 @@ declare module 'claude-code' {
       /**
        * The element's `key`: a `Button`, `Input`, `Select` or, in a pane seated
        * `"full"`, `Client` this plugin drew there; of several under one key, the first.
+       * A desktop that supports it takes the move at once, and hands a `Client` the
+       * keys when it listens for them.
        *
        * One the site's next drawing brings is waited for, bounded, except from
        * inside that drawing's own hook, which cannot wait on itself; one it
