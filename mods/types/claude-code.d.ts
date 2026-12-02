@@ -7706,8 +7706,6 @@ declare module 'claude-code' {
    * not counted while `next(e)`, `$.ui.ask`, `$.tool.call`, `$.agent.call`,
    * `$.agent.spawn` or `$.mcp.call` is in flight, and not at all for a `tool.call`
    * or `tool.run` hook on a tool its own plugin registered: it is that tool's body.
-   * On `prompt.submit`, `classic.UserPromptSubmit` and `classic.UserPromptExpansion`
-   * for 60 seconds, not counted while `next(e)` or one of those five is in flight.
    * A `$.ui.open` with `wait` counts as `$.ui.ask` does.
    *
    * @example
