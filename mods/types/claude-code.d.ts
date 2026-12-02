@@ -15307,10 +15307,10 @@ declare module 'claude-code' {
        * `next(e)` draws the logo. A hook hides it by answering an empty `Box`,
        * which leaves no blank row, or draws its own tree. Where the answer does
        * not hold the logo, the engine still draws one dim line after it with what
-       * the person must see: a warning about their access, an expired trial, and
-       * the Remote Control status where no footer shows it. The props are the text
-       * the logo shows, before it is cut to the terminal's width. All are
-       * read-only: the logo draws the engine's own whatever a rewrite carries.
+       * the person must see: an expired trial, and the Remote Control status
+       * where no footer shows it. The props are the text the logo shows, before it
+       * is cut to the terminal's width. All are read-only: the logo draws the
+       * engine's own whatever a rewrite carries.
        *
        * @remarks The logo shows until the first answer lands. On the main screen,
        *   a header whose first row scrolled out of view takes no answer, a first
