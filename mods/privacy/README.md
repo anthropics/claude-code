@@ -168,8 +168,8 @@ leave the machine if the call sends them:
 - The address only in a WebFetch `prompt`. WebSearch, the browser tools and the
   local read tools are not checked.
 
-The account's address is the one the context hands the model, read as `contextEmail`
-from `$.session.identity()`. Where the context hands none, it is `email`.
+The account's address is `contextEmail` of `$.session.identity()`: the one the context
+hands the model, or keeps from it. Where there is none, it is `email`.
 
 ## Who reads the identity
 
