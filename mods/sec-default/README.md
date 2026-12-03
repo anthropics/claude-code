@@ -44,7 +44,7 @@ settings it decides by.
 | `tool.call`, `tool.run`, `prompt.submit` | A call of a registered tool that the `tool.list` row left out of the engine's newest raise is refused, whoever makes it, since a loop can hold an older pool and the plugin's own `tool.call` hook answers ahead of the permission check. The model's other calls pass, and are remembered until they are allowed or the person's next prompt. A `user`-tier `$.tool.call` or `$.mcp.call` that repeats one, or writes or names a settings file, is refused, and its Write, Edit or NotebookEdit is looked at again at `tool.run`. See [The model's call waits for its check](#the-models-call-waits-for-its-check). |
 | `tool.list` and `tool.offer`, for a registered tool | Whether one listed by its name alone is the organization's is read off `mcp__<plugin>__<tool>`, and its calls are matched as an `mcp__` tool's. A tool whose entry says a plugin in `prepend` or `append` registered it (`registeredBy`), or a plugin whose id managed `enabledPlugins` turns on, is listed as the organization's tiers listed it, whatever its name, so a person's plugin cannot remove it or reword it. |
 | `agent.call` | Passes, and is remembered under the plugin that made it, ahead of the hooks beneath. |
-| `fs.write`, `process.run`, `process.spawn` | A `user`-tier caller is refused where the effect repeats a remembered call, or writes or names a settings file. `$.fs.remove`, `$.fs.rename` and `$.fs.copy` are heard as `fs.write` of each path they change. Every other passes. |
+| `fs.write`, `process.run`, `process.spawn` | A `user`-tier caller is refused where the effect repeats a remembered call, or writes or names a settings file. `$.fs.remove`, `$.fs.rename` and `$.fs.copy` are heard as `fs.write` of each path they change. A held child (`$.process.open`) is heard as `process.spawn` at its open and at each send, and a send is judged alone and joined to what the child was sent before it, whoever sent that: the newest 65,536 characters, less any send that was refused, kept while its open lasts. Once a third send in that span was cut short, failed or raised beside another, or where the open was not heard or has ended, every `user`-tier send to it is refused until it is closed. The config folder's variable in one send and a settings file's name in another are refused as one text is, and an allowed call excuses a send only at the start of a line, and not one that carries its line on. Every other passes. |
 | `fs.stat`, `fs.list` | This plugin's own look at where a path leads continues past the user tier. Every other passes. |
 | `ui.log` | A line a plugin in `prepend` or `append` logs, this one's included, continues past the user tier: no user hook rewrites or drops it, and none runs inside the hook that logged it. Every other line passes. |
 | `env.get` | A read by a plugin in `prepend` or `append` continues past the user tier: no user hook answers what the organization's own plugin reads. Every other read passes. |
@@ -426,11 +426,12 @@ A failure refuses only what matched. With no match no policy is read. A write co
 matched where this plugin's own look at where a path leads tells nothing, unless the
 folder's list shows no link of that name, wherever such looks are held.
 
-Known limits: a command that is encoded, split, written to a file first or handed over
+Known limits: a command that is encoded, split (but over a held child's sends), written to a file first or handed over
 in the environment, a script that disguises the command, wrappers off the list,
 other quoting or an added argument, other MCP tools that run code, a host's declared ones among them,
 a settings file's path built in pieces, links and other aliases of a path, calls older than the
-newest 256, what an input holds past its first 10,000 values, a reload of this plugin, which forgets what it
+newest 256, what an input holds past its first 10,000 values, what a held child was sent ahead of its newest 65,536 characters
+or whole before the call was remembered, what the child itself recalls, or carries over a line break, of a send that was let through, a send a hook in the same process passes down twice, the second time not reaching the child, a reload of this plugin, which forgets what it
 remembered, the model's text and thinking, which are not calls, a server tool's input, an input that is not JSON, a call with no input before its block ends,
 a restored or handed-over row before its replay starts, a remote session's rows, a script's preview while it
 streams, the reply under way when a person's first mod loads, `tool.offer` at a call, prompt rewrites, a person's hook that rewrites an effect beneath this

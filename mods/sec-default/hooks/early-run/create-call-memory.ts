@@ -3,6 +3,7 @@ import type { ToolInfo, ValueOrDeny } from 'claude-code'
 import { bounded } from './bounded.js'
 import type { Call } from './call.js'
 import { CODE_TOOLS } from './code-tools.js'
+import { createInputMemory } from './create-input-memory.js'
 import { isSameCall } from './is-same-call.js'
 import { isScript } from './is-script.js'
 import { stringsOf } from './strings-of.js'
@@ -195,6 +196,9 @@ export function createCallMemory() {
       open.delete(id)
       noted = noted.map(one => (one.id === id ? { ...one, id: left } : one))
     },
+
+    /** At `process.spawn`: what a held child was sent before. */
+    spawned: createInputMemory(),
 
     /** At the person's prompt: a call still waiting for its answer stays. */
     prompted() {

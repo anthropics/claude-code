@@ -1718,6 +1718,81 @@ declare module 'claude-code' {
   };
 
   /**
+   * A child `$.process.open` started, as the other five verbs take it.
+   */
+  export type Child = Token<'process', 'child'>;
+
+  /**
+   * The argument of `$.process.open`: `$.process.spawn`'s, its input left open.
+   */
+  export type ChildOpenArgs = Omit<ProcessSpawnRequest, 'input'>;
+
+  /**
+   * One read of a child: a piece of either pipe, or its exit behind the last.
+   */
+  export type ChildPiece = ProcessSpawnChunk | {
+      stream: ProcessSpawnChunk['stream'];
+      base64: string;
+  } | {
+      exit: ProcessSpawnResult;
+  };
+
+  /**
+   * What a hook on `process.read` finds at `e`.
+   */
+  export type ChildRead = ChildUse & {
+      as: 'text' | 'bytes';
+  };
+
+  /**
+   * What a hook on `process.send` finds at `e`: always the text, and for bytes
+   * their `base64` beside it. A hook that rewrites passes text alone, or both.
+   */
+  export type ChildSend = ChildUse & {
+      text: string;
+      base64?: string;
+  };
+
+  /**
+   * What a hook on `process.signal` finds at `e`.
+   */
+  export type ChildSignal = ChildUse & {
+      signal: 'SIGTERM' | 'SIGKILL' | 'SIGINT' | 'SIGHUP' | 'SIGQUIT' | 'SIGUSR1' | 'SIGUSR2' | 'SIGSTOP' | 'SIGCONT' | 'SIGWINCH';
+      to: 'child' | 'group';
+  };
+
+  /**
+   * What a held child adds to `e` on `process.spawn`. `child` is the same on its
+   * open and each send, pinned, and no token. `base64` stands beside `input`, or
+   * a piece's `text`, that is no UTF-8, and goes on only while it reads as that.
+   */
+  export type ChildSpawn = {
+      child?: string;
+      base64?: string;
+  };
+
+  /**
+   * The child a token stands for, as it was started: `e.subject`, pinned.
+   */
+  export type ChildSubject = {
+      argv: readonly string[];
+      cwd: string;
+      sandbox?: true;
+      /**
+       * Absent in the sandbox, and where a hook answered and nothing started.
+       */
+      pid?: number;
+  };
+
+  /**
+   * What a hook on `process.end` or `process.close` finds at `e`.
+   */
+  export type ChildUse = {
+      token: Child;
+      subject: ChildSubject;
+  };
+
+  /**
    * What a hook on streaming event `N` yields, and what its `next(e)` yields
    * to it (ChunkOf by name).
    */
@@ -1732,9 +1807,12 @@ declare module 'claude-code' {
        */
       'turn.step': TurnStepChunk;
       /**
-       * One piece of the child's output (ProcessSpawnChunk).
+       * One piece of the child's output (ProcessSpawnChunk), and for a held
+       * child's bytes that are no UTF-8 their `base64` (ChildSpawn).
        */
-      'process.spawn': ProcessSpawnChunk;
+      'process.spawn': ProcessSpawnChunk & {
+          base64?: string;
+      };
   };
 
   /**
@@ -5031,6 +5109,56 @@ declare module 'claude-code' {
            * await $.process.run(["./rows.sh"], { env: await $.process.hookEnv() })
            */
           hookEnv: () => Promise<Record<string, string>>;
+          /**
+           * Starts a child as `$.process.spawn` does and holds it open on both its
+           * pipes, under the hooks on `process.open` and, for its whole life, those
+           * on `process.spawn`. An unload, a reload, a lost worker and the session's
+           * exit end it.
+           *
+           * A pattern hears an open or a send at `process.spawn` alone. Under an
+           * organization's hook there, a person's hooks on these six do not run.
+           *
+           * @example
+           * const { token } = await $.process.open({ argv: ["cat"] })
+           * await $.process.send({ token, text: "ping\n" })
+           * const piece = await $.process.read({ token })
+           * await $.process.close({ token })
+           */
+          open: ProcessChildren['open'];
+          /**
+           * Writes up to 4 MiB to a held child's input and resolves once the pipe
+           * took them. Calls go in the order made, and reject past 256 or 16 MiB
+           * waiting.
+           *
+           * Each is then raised as `process.spawn` with `input` its text: a hook
+           * there may refuse it or rewrite `input` and `base64`; any other change
+           * rejects it.
+           */
+          send: ProcessChildren['send'];
+          /**
+           * Closes a held child's input, behind what was sent before.
+           */
+          end: ProcessChildren['end'];
+          /**
+           * The next piece of a held child's output, as the hooks on `process.spawn`
+           * left it, in the order asked. The exit, or a failure of the stream, ends
+           * the token.
+           *
+           * `bytes` answers the `base64` that came up with it, else the UTF-8 of its
+           * text. A piece a hook on `process.read` refused after its `next` is gone;
+           * a read cut short while it waited takes none.
+           */
+          read: ProcessChildren['read'];
+          /**
+           * Signals a held child, or the group it leads, which its exit ends;
+           * rejects after. `SIGTERM` or `SIGKILL` alone in the sandbox, where it
+           * reaches the whole tree, and on Windows, where there is no group.
+           */
+          signal: ProcessChildren['signal'];
+          /**
+           * Ends the token, and the child's tree with it.
+           */
+          close: ProcessChildren['close'];
       };
       /**
        * What the settings files, `--settings` and managed policy hold, as the
@@ -10406,11 +10534,35 @@ declare module 'claude-code' {
        * (one still running is killed). Once a child of the call handed up a
        * piece or its exit, the rejection says it started or ran.
        */
-      'process.spawn': ProcessSpawnRequest;
+      'process.spawn': ProcessSpawnRequest & ChildSpawn;
       /**
        * The argument of `$.process.hookEnv()`.
        */
       'process.hookEnv': NoArgs;
+      /**
+       * The argument of `$.process.open(request)`: the request itself.
+       */
+      'process.open': ChildOpenArgs;
+      /**
+       * The argument of `$.process.send({ token, text })`, and the child sent to.
+       */
+      'process.send': ChildSend;
+      /**
+       * The argument of `$.process.end({ token })`, and the child it names.
+       */
+      'process.end': ChildUse;
+      /**
+       * The argument of `$.process.read({ token, as })`, and the child read.
+       */
+      'process.read': ChildRead;
+      /**
+       * The argument of `$.process.signal({ token, signal, to })`, and the child.
+       */
+      'process.signal': ChildSignal;
+      /**
+       * The argument of `$.process.close({ token })`, and the child it names.
+       */
+      'process.close': ChildUse;
       /**
        * The argument of `$.settings.read({ source })`, and the layers the read
        * is made of, which the engine fills; rewritable, deniable.
@@ -10619,6 +10771,14 @@ declare module 'claude-code' {
       'process.run': ProcessRunResult;
       'process.spawn': ProcessSpawnResult;
       'process.hookEnv': Record<string, string>;
+      'process.open': {
+          pid?: number;
+      };
+      'process.send': void;
+      'process.end': void;
+      'process.read': ChildPiece;
+      'process.signal': void;
+      'process.close': void;
       'settings.read': Settings;
       'env.get': string | undefined;
       'env.set': EnvSetResult;
@@ -12400,6 +12560,38 @@ declare module 'claude-code' {
        * Extra context handed to the model with the call, one entry per note.
        */
       additionalContext?: string[];
+  };
+
+  /**
+   * The calls on a child held open on both its pipes, as `$.process` has them.
+   */
+  export type ProcessChildren = {
+      open(request: ChildOpenArgs): Promise<{
+          token: Child;
+          pid?: number;
+      }>;
+      send(args: {
+          token: Child;
+          text: string;
+      } | {
+          token: Child;
+          base64: string;
+      }): Promise<void>;
+      end(args: {
+          token: Child;
+      }): Promise<void>;
+      read(args: {
+          token: Child;
+          as?: ChildRead['as'];
+      }): Promise<ChildPiece>;
+      signal(args: {
+          token: Child;
+          signal: ChildSignal['signal'];
+          to?: ChildSignal['to'];
+      }): Promise<void>;
+      close(args: {
+          token: Child;
+      }): Promise<void>;
   };
 
   /**
@@ -20397,6 +20589,17 @@ declare module 'claude-code' {
        * of its rank or above. Waiting, it gives way to the plugin's next line.
        */
       priority?: 'low' | 'medium';
+  };
+
+  /**
+   * What an opening call on `$` hands its caller in place of the thing it
+   * opened: a text with no methods, good only on the noun that opened it.
+   *
+   * Only the load that opened it can use it, and it ends with that load. Each
+   * use is an event whose `e` carries what the token stands for as `subject`.
+   */
+  export type Token<Noun extends string, Kind extends string> = string & {
+      readonly __token: readonly [Noun, Kind];
   };
 
   /**

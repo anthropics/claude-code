@@ -4,6 +4,7 @@ import { admissionFailure } from './admission-failure'
 import EarlyRun, {
   configFolders,
   type FirstFolder,
+  namesAcross,
   namesSettingsFile,
   ownCallMatch,
   refusalOf,
@@ -345,25 +346,37 @@ export function register(on: On) {
   })
 
   on('process.spawn', async function* ($, e, next) {
-    const deny =
-      next.origin.tier === 'user'
-        ? await refusalOf(
-            $,
-            readPolicy,
-            EarlyRun.processRepeats(
-              memory.calls(next.origin.plugin),
-              e.argv,
-              e.input,
-            ),
-            await namesSettingsFile(
-              $,
-              [...e.argv, e.input ?? ''],
-              memory.served(),
-            ),
-          )
-        : undefined
+    // Whoever sends: a held child reads it all as one input.
+    const { seams, isLost, ended } = memory.spawned(e)
 
-    return deny === undefined ? yield* next(e) : { deny }
+    try {
+      const deny =
+        next.origin.tier === 'user'
+          ? await refusalOf(
+              $,
+              readPolicy,
+              EarlyRun.processRepeats(
+                memory.calls(next.origin.plugin),
+                e.argv,
+                e.input,
+                seams,
+              ),
+              isLost ||
+                (await namesSettingsFile(
+                  $,
+                  [...e.argv, e.input ?? ''],
+                  memory.served(),
+                )) ||
+                (await namesAcross($, seams, e.input)),
+            )
+          : undefined
+
+      return deny === undefined
+        ? yield* next(e)
+        : { deny: isLost ? EarlyRun.LOST_INPUT_REFUSAL : deny }
+    } finally {
+      ended(next)
+    }
   })
 
   // The engine skips this row on a successful check where this is the built-in copy and no other hook could run;

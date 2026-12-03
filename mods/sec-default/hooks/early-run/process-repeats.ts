@@ -1,5 +1,6 @@
 import type { Call } from './call.js'
 import { CODE_TOOLS } from './code-tools.js'
+import type { Seam } from './create-input-memory.js'
 import { handedCalls } from './handed-calls.js'
 import { nameOf } from './name-of.js'
 import { fold } from './placed.js'
@@ -20,12 +21,14 @@ const NO_SCRIPT_FILE = /^(-|eval$|exec$)|^\/dev\/|(^|\/)(stdin|fd\/\d+)$/i
  * @param remembered the calls that were not allowed
  * @param argv the process's argument vector
  * @param stdin what it is given to read
+ * @param seams for a held child, where that goes on from what it read before
  * @returns the calls to ask the rules about
  */
 export function processRepeats(
   remembered: readonly Call[],
   argv: readonly string[],
   stdin = '',
+  seams: readonly Seam[] = [],
 ): Call[] {
   const names = argv.map(item => fold(nameOf(item)))
   const at = WRAPPERS.test(names[0] ?? '')
@@ -80,6 +83,8 @@ export function processRepeats(
       : handedCalls(
           remembered,
           isScriptRun ? [first] : [first, ...rest, stdin],
+          undefined,
+          isScriptRun ? [] : seams,
         )),
   ]
 }
