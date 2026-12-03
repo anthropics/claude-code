@@ -1440,6 +1440,20 @@ declare module 'claude-code' {
        * cuts. A Box inside with its own `width` keeps what it holds as written.
        */
       overflowX?: 'visible' | 'scroll';
+      /**
+       * In a `Pane`, makes this Box the part that scrolls: what is stacked above
+       * and below it stays put, as a header or a reply field does.
+       *
+       * It takes the rows the rest leaves, so set no height on it or around it,
+       * put nothing beside it, and keep the rest shorter than the pane. The wheel, the scroll keys and `$.ui.scroll`
+       * move what it holds, and `ui.scroll` counts its rows alone. While it holds
+       * more than shows, a row under it counts the rest. One to a tree.
+       * Terminal only for now: other surfaces scroll the whole tree.
+       *
+       * @example <Box flexDirection="column"><Box overflowY="scroll">{log}</Box>
+       *   <Input key="reply" onSubmit={send} /></Box>
+       */
+      overflowY?: 'scroll';
       display?: 'flex' | 'none';
       /**
        * Puts the Box and all it holds on the surface's monospaced cell, for art
@@ -3651,6 +3665,7 @@ declare module 'claude-code' {
            * ModelForkRequest says what holds that level and when it costs the cache.
            *
            * @param request the one user message the fork answers, and its effort
+           * @param options `signal`: aborting it cuts the fork (`aborted`)
            * @returns always a result, never null: the reply (`isAnswered`, `text`,
            *          `usage`, the `effort` sent), or why there is no text (`reason`:
            *          `nothing-to-fork` before the first request and after `/clear`,
@@ -3665,7 +3680,7 @@ declare module 'claude-code' {
            * // a quick side job in a session the person runs at max
            * const cut = await $.model.fork({ prompt: "Shorter.", effort: "low" })
            */
-          fork: (request: ModelForkRequest) => Promise<ModelForkResult>;
+          fork: (request: ModelForkRequest, options?: ModelCompleteOptions) => Promise<ModelForkResult>;
           /**
            * Picks one of `labels` for `text` with one completion over
            * `$.model.complete` and a fixed classifier prompt.
@@ -6008,7 +6023,7 @@ declare module 'claude-code' {
        * @remarks Never raised under the engine's own question, dialog, menu or
        *   search, in an agent's view, or in a pane
        *   or the band while a question waits; nor for Ctrl+C,
-       *   Ctrl+D, Ctrl+Z, a chord, a Cmd key, a paste, keys read at once, or a
+       *   Ctrl+D, Ctrl+Z, a bound chord, a Cmd key, a paste, keys read at once, or a
        *   character alone in the box (or Enter on it) that a row above takes as its
        *   answer. Escape is, in a turn too (taken, the turn goes on); in a pane or
        *   the band, while the key that closes or folds it is bound.
@@ -8307,6 +8322,10 @@ declare module 'claude-code' {
    * One line, or with `rows` several. Focused through the same ring as `Button`
    * (`abovePrompt:focus`); there printable keys reach it and Esc returns them,
    * short of a `ui.key` hook taking one. A change and Enter raise `ui.input`.
+   *
+   * On the terminal it wraps at its site's width, or inside the Box that holds
+   * it where that has a `width` in cells. In a pane with a scrolling Box, one
+   * line wraps onto a third of the pane's rows at most.
    */
   export type InputProps = {
       /**
@@ -12773,7 +12792,7 @@ declare module 'claude-code' {
       label: string;
       /**
        * From 0 to `max`. Absent or not finite, the task is running with no known
-       * end. Past either end it draws as that end.
+       * end, and a terminal pane draws a spinner. Past either end it draws as that end.
        */
       value?: number;
       /**
@@ -12787,7 +12806,8 @@ declare module 'claude-code' {
        */
       valueText?: string;
       /**
-       * The fill, as Box's `backgroundColor` takes it. Absent, the surface's own.
+       * The fill, as Box's `backgroundColor` takes it, or the terminal's spinner and
+       * its label. Absent, the surface's own.
        */
       color?: Color;
   };
@@ -22479,6 +22499,10 @@ declare module 'claude-code' {
    * The input of `ui.key`: one key the person pressed, spelled as a `Client`'s
    * `onKey` hands it (`escape` and `space` too), and the site with the keyboard.
    *
+   * A chord that ends in a letter and that nothing binds is one `key`, spelled
+   * whole: `ctrl+x c`. Its first key has to start some bound chord, and a
+   * binding added later takes it away.
+   *
    * Every key but `action` is the engine's word, pinned: `next(e)` passes them
    * on, a rewrite that leaves one out keeps it, one that changes it fails the hook.
    */
@@ -23115,6 +23139,11 @@ declare module 'claude-code' {
    * with that `key`, inside the site it drew it in. `start` and `end` are the
    * top and bottom of the site `in` names; `end` keeps up with a tree that
    * grows (rows the plugin just added count) until anything next moves it.
+   *
+   * In a terminal pane that `in` names, a `key` that is not drawn yet, or is too
+   * near the end to land where asked, gets there as the tree grows, unless the
+   * window is moved first. In a pane that is not on screen it does so once the
+   * pane is, and no hook is asked. Later moves raise no `ui.scroll`.
    */
   export type UiScrollTarget = {
       requestId: string;

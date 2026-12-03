@@ -54,6 +54,7 @@ export function register(
     options.autoCharts !== false &&
     host.isRegulated?.() !== true &&
     !skippedServers.some(server => tool.startsWith(`mcp__${server}__`))
+  const isNoted = (): boolean => host.chartNote?.isOn() === true
   const isSkipping = skippedServers.some(server => server !== '')
   const changedSetting =
     options.autoCharts === false ? 'off' : isSkipping && 'skips_servers'
@@ -122,8 +123,12 @@ export function register(
       return { deny: CoreCall.NO_CONVERSATION_TEXT }
     }
 
+    const offered =
+      isNoted() && typeof fields.data === 'string'
+        ? cache.autoChartCalls.get(fields.data)
+        : undefined
     const clock = {
-      nowMs: await $.clock.now(),
+      nowMs: offered?.nowMs ?? (await $.clock.now()),
       zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     }
     const startedMs = performance.now()
@@ -181,6 +186,22 @@ export function register(
     }
 
     cache.autoChartCalls.set(e.tool_use_id, call)
+
+    if (host.chartNote?.isOn() === true) {
+      const isOffered = await $.tool.list().then(
+        tools => tools.some(tool => tool.name === CoreCall.TOOL_NAME),
+        () => true,
+      )
+      const note = host.chartNote.of
+
+      return isOffered
+        ? {
+            ...answer,
+            context: withChartNote(answer.context, note(e.tool_use_id)),
+          }
+        : answer
+    }
+
     cache.newestAutoChart = { id: e.tool_use_id, text, chart: outcome }
     recordUse($, outcome.usage, {
       isAsked: false,
@@ -229,7 +250,7 @@ export function register(
         isCharted: tool =>
           tool === CoreCall.TOOL_NAME
             ? isOwnChartAtToolUse(e.surface)
-            : isAuto(tool),
+            : isAuto(tool) && !isNoted(),
       }),
   )
 
@@ -247,8 +268,11 @@ export function register(
         cache,
         event: e,
         hostRow: await next(e),
-        rows: e.props.calls,
-        isCharted: isAuto,
+        rows: e.props.calls.filter(call => !(isNoted() && call.isErrored)),
+        isCharted: tool =>
+          isNoted()
+            ? tool === CoreCall.TOOL_NAME && isOwnChartAtToolUse(e.surface)
+            : isAuto(tool),
       }),
   )
 }

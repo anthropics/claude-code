@@ -18,4 +18,9 @@ export type Host = {
    * Whether the organization's policy withholds charts.
    */
   isRegulated?: () => boolean
+
+  /**
+   * A note to the model in place of an automatic chart, and whether it is on.
+   */
+  chartNote?: { isOn: () => boolean; of: (toolUseId: string) => string }
 }
