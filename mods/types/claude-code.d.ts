@@ -1,6 +1,5 @@
 // Claude Code function hooks: the plugin API's TypeScript declarations.
 //
-// EARLY ACCESS: this surface may change between releases without notice.
 // The engine writes this file each time it loads a mod from a folder the
 // person owns, beside that mod as .claude-plugin/types/claude-code/index.d.ts,
 // under a first line naming the Claude Code version that wrote it, and again
@@ -5265,15 +5264,11 @@ declare module 'claude-code' {
       /**
        * Version control, whichever system keeps the folder. Each call rejects in
        * a session with no disk.
-       *
-       * Experimental: may change.
        */
       vcs: {
           /**
            * Returns the working copy a folder is in, the event `vcs.detect`; null
            * when it is in none.
-           *
-           * Experimental: may change.
            *
            * Asked anew at each call, through the other hooks, the calling one
            * skipped. A relative `path` is under the working directory. Rejects
@@ -5286,8 +5281,6 @@ declare module 'claude-code' {
           /**
            * Returns what changed in a working copy, the event `vcs.diff`; `unknown`
            * where neither a hook nor core can say.
-           *
-           * Experimental: may change.
            *
            * Takes a folder. Asked anew at each call, and refused where `detect` is.
            *
@@ -5308,8 +5301,6 @@ declare module 'claude-code' {
            * this mod from listing is denied ahead of the hooks, and the engine
            * makes no copy that it could not list.
            *
-           * Experimental: may change.
-           *
            * @example
            * const { path, deny } = await $.vcs.isolate({ name: "try-1", from,
            *   for: "agent", base: "head" })
@@ -5319,8 +5310,6 @@ declare module 'claude-code' {
            * Lists the working copies of the repository holding `path`: the event
            * `vcs.list`. The engine answers Git's worktrees for the repository the
            * session is in, once the person trusted it, and none for any other.
-           *
-           * Experimental: may change.
            *
            * Takes a folder, and is refused where `detect` is. The engine raises
            * `process.run` of `git worktree list` as the caller, with no output, and
@@ -5346,8 +5335,6 @@ declare module 'claude-code' {
            * changed name as its folder's one entry, leaves it out: the disk's own,
            * else a `dir` on the way or a `file`, its size and time 0.
            *
-           * Experimental: may change.
-           *
            * @example
            * const { changes, unknown } = await $.vcs.status({ path, name: "try-1" })
            */
@@ -5361,8 +5348,6 @@ declare module 'claude-code' {
            * answers the same where a managed rule would refuse this mod's own run
            * of `git worktree remove --force` or `git branch -D` or, ahead of the
            * hooks, its `$.fs.list` of the folder.
-           *
-           * Experimental: may change.
            *
            * @example
            * await $.vcs.release({ path, name: "try-1", vcs, isDiscard: false,
@@ -6436,8 +6421,6 @@ declare module 'claude-code' {
        * Fires when the engine asks which version control system a folder uses;
        * `next(e)` resolves to the working copy (VcsWorkingCopy) or null.
        *
-       * Experimental: may change.
-       *
        * Asked for a conversation's first request, after a compaction and when the
        * loop's own folder changes. Core answers Git. Copies nest: answer where
        * yours is as near as the one beneath or nearer, else return that one.
@@ -6489,8 +6472,6 @@ declare module 'claude-code' {
       /**
        * Fires when a mod asks what changed in a working copy, as `/diff` does
        * where `vcs.detect` names a system other than Git; match it on `vcs`.
-       *
-       * Experimental: may change.
        *
        * Core answers `git`. To any other system it answers `{ unknown: null }`,
        * and `/diff` then looks for Git; a hook's own reason shows instead. An
@@ -6576,8 +6557,6 @@ declare module 'claude-code' {
        * - `release` right after `isolate` changes nothing `from` can observe.
        * - Releasing a copy already gone is released.
        *
-       * Experimental: may change.
-       *
        * @example
        * on("vcs.isolate", async ($, e, next) => {
        *   if (!(await $.fs.exists(`${e.from}/.acme`))) return next(e)
@@ -6657,8 +6636,6 @@ declare module 'claude-code' {
        * A listed copy is entered again unprompted, and kept at every exit.
        * That holds only where `vcs.detect` of it answers it as `root`, with a `mainRoot` elsewhere.
        *
-       * Experimental: may change.
-       *
        * @example
        * on("vcs.list", async ($, e, next) => {
        *   const { exitCode, stdout } = await $.process.run(
@@ -6701,8 +6678,6 @@ declare module 'claude-code' {
        * workspace's Git repository and its worktrees, and is `{ unknown }` where
        * that mod may not run Git or list a change.
        *
-       * Experimental: may change.
-       *
        * @example
        * on("vcs.status", { vcs: "acme" }, async ($, e) => {
        *   const { exitCode, stdout, stderr } = await $.process.run(
@@ -6722,8 +6697,6 @@ declare module 'claude-code' {
        * other: a copy a mod made goes only by a hook's own hand, and is kept where
        * no mod hooks this. On a mod's own `$.vcs.release`, `next(e)` removes only
        * a worktree made on that mod's own `$.vcs.isolate`, clean or to be discarded.
-       *
-       * Experimental: may change.
        *
        * @example
        * on("vcs.release", { vcs: "acme" }, async ($, e) => {

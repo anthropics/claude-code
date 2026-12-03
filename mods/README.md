@@ -123,7 +123,5 @@ A plugin outside this repository that depends on a mod's noun lists that mod
 under `dependencies` in its `plugin.json`: the engine lays the mod's contract
 beside `claude-code/` in the plugin's `.claude-plugin/types`.
 
-Early access: hooks modules load only where function hooks are enabled, and
-the API these mods are written against may change between releases without
-notice. They are not listed in this repository's marketplace; the copies that
+These mods are not listed in this repository's marketplace; the copies that
 matter are the ones already in your Claude Code.
