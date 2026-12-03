@@ -14,6 +14,37 @@ export const QUOTING = /["'`\\]/g
  * @returns the text
  */
 export function textOf(input: unknown): string {
+  const written = textReadBy(input, text => text)
+
+  // The tool that gets a `\uXXXX` escape may read it as its character.
+  return written.includes('\\u')
+    ? `${written}\n${textReadBy(input, withEscapesRead)}`
+    : written
+}
+
+/**
+ * A string with its `\uXXXX` escapes read as characters.
+ *
+ * @param text the string
+ * @returns the string so read
+ */
+function withEscapesRead(text: string): string {
+  return text.replace(/\\u([0-9a-f]{4})/gi, (_escape, hex: string) =>
+    String.fromCharCode(parseInt(hex, 16)),
+  )
+}
+
+/**
+ * The text of textOf, by one reading of each string.
+ *
+ * @param input the tool call's input
+ * @param readString gives a string of the input as it is read
+ * @returns the text
+ */
+function textReadBy(
+  input: unknown,
+  readString: (text: string) => string,
+): string {
   const parts: string[] = []
   // A loop, last entry first: a hook that runs out of stack is skipped.
   const left: ({ text: string } | { value: unknown } | { done: object })[] = [
@@ -27,7 +58,7 @@ export function textOf(input: unknown): string {
     } else if ('done' in next) {
       inside.delete(next.done)
     } else if (typeof next.value === 'string') {
-      parts.push(bothReadingsOf(next.value))
+      parts.push(bothReadingsOf(readString(next.value)))
     } else if (
       typeof next.value === 'object' &&
       next.value !== null &&
@@ -45,7 +76,7 @@ export function textOf(input: unknown): string {
         const entries = [...Object.entries(next.value).entries()]
 
         for (const [at, [key, value]] of entries.reverse()) {
-          left.push({ value }, { text: `${at === 0 ? '' : '\n'}"${key}": ` })
+          left.push({ value }, { text: `${at === 0 ? '' : '\n'}"${readString(key)}": ` })
         }
       }
     }
