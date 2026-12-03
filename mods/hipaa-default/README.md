@@ -61,8 +61,8 @@ A mod's `$.fs.read`, `$.fs.list`, `$.fs.stat`, `$.fs.exists`, `$.fs.write`, `$.p
 `$.process.spawn` meet the same two rules as the tool call that does the same
 (`Read`, `Write`, or a `Bash` line), with `op` naming the call. There a built-in
 mod passes as the organization's does, each unless a hook rewrote its call. So does
-the bundled `sec-default`'s `$.fs.stat` of a `.claude` folder or a settings file in
-one, as `next.origin.provenance` tells it. A
+the bundled `sec-default`'s `$.fs.stat` of a `.claude` folder, or of a settings file or
+`keybindings.json` in one, as `next.origin.provenance` tells it. A
 content rule holds a command's plain form only, and neither it nor a file rule
 holds what a program does once it runs. A `PowerShell` rule is not matched: it
 makes a process unreadable where the program is PowerShell or there is no Bash.

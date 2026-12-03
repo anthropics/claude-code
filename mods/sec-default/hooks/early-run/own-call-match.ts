@@ -63,7 +63,8 @@ export async function ownCallMatch(
 async function isPlaced($: EngineInterface, path: string, isTool: boolean) {
   const look = async (at: string) =>
     (await $.fs.stat(at, { resolve: true })).realPath ?? ''
-  const plain = /^(?!.*settings(.local)?.json$)(\/(?!\.\.?\/)[^/\\]+){1,32}$/isu
+  const plain =
+    /^(?!.*(settings(.local)?|keybindings).json$)(\/(?!\.\.?\/)[^/\\]+){1,32}$/isu
   const isPlain = plain.test(path) && plain.test(fold(path))
   const lands = (at: string, cut = at.lastIndexOf('/')): Promise<string> =>
     look(at).catch(async (error: Error) =>

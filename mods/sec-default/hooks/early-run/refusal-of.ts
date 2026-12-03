@@ -25,7 +25,7 @@ export type FileWrite = {
  *
  * Never rejects: a failure refuses what matched, and with no match nothing
  * is read. `allowModsToOverrideDenyRules` lifts both. `allowModsToWriteUserSettings`
- * lifts the first for a write of the user settings file, which then repeats
+ * lifts the first for a write of the person's own file, which then repeats
  * each remembered call that names a settings file and is not allowed.
  *
  * @param $ the calling hook's

@@ -3,10 +3,10 @@ import type { EngineInterface } from 'claude-code'
 import { ESCAPE, type Seam } from './create-input-memory.js'
 import { fold } from './placed.js'
 
-const NAME = /settings(\.local)?\.json/i
-const EITHER = /settings(\.local)?\.json|CLAUDE_CONFIG_DIR/i
+const NAME = /(settings(\.local)?|keybindings)\.json/i
+const EITHER = /(settings(\.local)?|keybindings)\.json|CLAUDE_CONFIG_DIR/i
 const UNDER_CLAUDE =
-  /\.claude\/(settings|settings\.local|cowork_settings)\.json/i
+  /\.claude\/(settings|settings\.local|cowork_settings|keybindings)\.json/i
 
 /**
  * Whether a text about to be run names a Claude Code settings file: under a
@@ -33,8 +33,8 @@ export async function namesSettingsFile(
 
   const folder = await $.env.get('CLAUDE_CONFIG_DIR').catch(() => undefined)
   const files = folder
-    ? ['settings.json', 'cowork_settings.json'].map(name =>
-        plain(`${folder}/${name}`),
+    ? ['settings', 'cowork_settings', 'keybindings'].map(name =>
+        plain(`${folder}/${name}.json`),
       )
     : []
 

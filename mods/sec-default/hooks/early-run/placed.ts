@@ -9,7 +9,7 @@ const DRIVE = /^\S+ \S+ \$\.fs\.stat\(([a-z]:|\\\\)/i
 const UNLISTED = /^(\.*|\.claude)$|[^ -~]/i
 const STEPPED = /\.claude[/\\](.*[/\\])?\.{0,2}([/\\]|$)/is
 export const BY_NAME =
-  /(^|[/\\])\.claude([/\\](settings(\.local)?|cowork_settings)\.json)?$/i
+  /(^|[/\\])\.claude([/\\](settings(\.local)?|cowork_settings|keybindings)\.json)?$/i
 export const disk: { isWindows?: boolean } = {}
 // SECURITY: to hold by, and never alone to let through by: it can make one name of two files.
 export const fold = (text: string): string => text.toLowerCase().toUpperCase()

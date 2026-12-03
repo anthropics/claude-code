@@ -4,13 +4,13 @@ import type { FirstFolder } from './config-folders.js'
 import { placed } from './placed.js'
 
 /**
- * Whether a write lands where the person's user settings file does, in the
- * config folder as it was first read. Never rejects.
+ * Whether a write lands where the person's user settings file or key bindings
+ * do, in the config folder as it was first read. Never rejects.
  *
  * @param $ the calling hook's
  * @param path the path as written
  * @param first the config folder as it was first read
- * @returns true for that file, or the file it links to
+ * @returns true for such a file, or the file it links to
  */
 export async function isUserSettingsFile(
   $: EngineInterface,
@@ -25,6 +25,7 @@ export async function isUserSettingsFile(
     placed($, path),
     placed($, `${folder}/settings.json`),
     placed($, `${folder}/cowork_settings.json`),
+    placed($, `${folder}/keybindings.json`),
   ]).catch(() => [])
 
   return real !== undefined && files.includes(real)

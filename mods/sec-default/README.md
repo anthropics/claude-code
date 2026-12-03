@@ -186,7 +186,8 @@ is outside it, and `allowManagedModsOnly` is the control over it. The option als
 included, may write their user settings file (`settings.json` or `cowork_settings.json` in the
 config folder as first read, or the file it links to) by `$.fs.write` or its own Write or Edit,
 so it can set `autoMode`, `permissions`, `hooks` and `env` there and remove the person's own deny
-rules, also where the host sets `CLAUDE_CODE_RESTRICT_PERSONAL_CONFIG`. It is read as
+rules, also where the host sets `CLAUDE_CODE_RESTRICT_PERSONAL_CONFIG`. It opens their key bindings
+(`keybindings.json` in that folder) the same way. It is read as
 `allowModsToOverrideDenyRules` is, and lifts nothing else: project and local files, a
 process, command or script that names a settings file, and a write while the model's call
 on one is not allowed are as without it. Managed values still win, and `allowManagedPermissionRulesOnly`,
@@ -432,7 +433,8 @@ use one to carry out a call the model sent until that call is allowed. Best effo
   prompt, allowed or not, and a match is refused with no rule asked: an allow rests on
   the session checking the calls the script makes. A mod passes it on with `next`.
 - **Settings files**: a person's mod writes none (a person's, a project's, the local
-  one) by `$.fs.write` or its own Write or Edit, removes, moves or replaces none, nor a
+  one, and `keybindings.json`, which is held as the user file is)
+  by `$.fs.write` or its own Write or Edit, removes, moves or replaces none, nor a
   folder that holds one, nor any link while one is reached by a link, and runs no process or command or
   script call that names one, but for an allowed command under way, and for the user
   file under `allowModsToWriteUserSettings`. It reads settings

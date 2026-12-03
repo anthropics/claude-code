@@ -67,6 +67,7 @@ describe('register', () => {
           [guard, 'fs.stat', '/x/.claude/settings.json'],
           [guard, 'fs.stat', '/x/.claude/settings.local.json'],
           [guard, 'fs.stat', '/x/.claude/cowork_settings.json'],
+          [guard, 'fs.stat', '/x/.claude/keybindings.json'],
           [guard, 'fs.stat', '/x/.claude/.credentials.json'],
           [guard, 'fs.stat', '/x/.claude/in/settings.json'],
           [guard, 'fs.stat', '/x/settings.json'],
@@ -83,7 +84,7 @@ describe('register', () => {
             { plugin: 'cc-plugin-sec-default', tier: 'prepend', provenance },
           )?.decision,
       ),
-    ).toEqual([...Array(4).fill(undefined), ...Array(8).fill('deny')])
+    ).toEqual([...Array(5).fill(undefined), ...Array(8).fill('deny')])
   })
 
   test("the organization's own code is decided beneath", () => {

@@ -3,7 +3,8 @@ import type { Args, EventResult, NextOrigin } from 'claude-code'
 import { blockedToolRefusal } from './blocked-tool.js'
 import { unreadCeilingRefusal } from './unread-ceiling.js'
 
-const SETTINGS = /\/\.claude(\/(settings(\.local)?|cowork_settings)\.json)?$/
+const SETTINGS =
+  /\/\.claude(\/(settings(\.local)?|cowork_settings|keybindings)\.json)?$/
 
 /**
  * The refusal of a mod's own file or process call, by the rule its tool twin
