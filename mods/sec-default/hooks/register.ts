@@ -91,7 +91,7 @@ export function register(on: On) {
 
   on('session.compact', ($, e, next) => next.to(e, 'append'))
 
-  on('settings.read', ($, e, next) => next.to(e, 'append'))
+  on('settings.*', ($, e, next) => next.to(e, 'append'))
 
   on('session.info', ($, e, next) => next.to(e, 'append'))
   on('session.redact', ($, e, next) => next.to(e, 'append'))
