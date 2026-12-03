@@ -9800,6 +9800,8 @@ declare module 'claude-code' {
        */
       readonly tool_use_id?: string;
       /**
+       * The person at their own machine did this: it can back consent and a turn.
+       *
        * On a plugin's own call on `$` that a person caused (PromptSubmitArgs says
        * which acts count), at its `tool.check` if no hook rewrote it, and at the
        * `prompt.submit` of a prompt whose `consent` makes it their turn.
