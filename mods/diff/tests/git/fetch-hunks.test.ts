@@ -94,6 +94,7 @@ describe('fetch-hunks', () => {
       'diff',
       '--no-ext-diff',
       '--no-textconv',
+      '--no-color',
       '--ita-visible-in-index',
       '--ignore-submodules=dirty',
       '--submodule=short',
