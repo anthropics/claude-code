@@ -31,6 +31,7 @@ settings it decides by.
 | `session.compact` | Continue past the user tier, whole: a conversation a person's plugin answers in place of a compaction is never installed, so the conversation a compaction leaves is the engine's or the organization's own making, and its summary is stored as made (the `session.append` row). A person's own compaction hook does not run where this plugin is seated; a plugin of theirs may still ask for a compaction, which the engine then makes. |
 | `prompt.compose` | Continue past the user tier: the system prompt's list of sections is what the organization's tiers, the built-ins and the engine's own composition make it. A person's plugin neither drops, reorders nor rewrites a section, nor changes the facts the list is composed from, nor answers a list of its own in its place. The engine raises this event only when some loaded plugin hooks it, so where this plugin is seated every render of the system prompt runs the chain. |
 | `settings.*` | Continue past the user tier: no user hook rewrites what any caller reads as settings, this plugin's own policy reads included. |
+| `settings.*` but a read | Any other settings event a plugin raises passes only when a person caused it. See [The model's call waits for its check](#the-models-call-waits-for-its-check). |
 | `session.info`, `session.redact` | Continue past the user tier: no user hook rewrites what any caller reads of the session, its `dataRules` included, and none sees a text handed in for masking or changes what comes back. A person's plugin still makes both calls. |
 | `state.get` of a value under `engine` | Continue past the user tier: no user hook rewrites the mode, the rules or any other value of the engine's that a caller reads. A person's plugin still reads them. A plugin's own values pass. |
 | `telemetry.log` | A record bound for the collector (`to` is `collector`) continues past the user tier, whoever set the collector up and whichever plugin logged it: it reaches the exporter as the organization's tiers and the built-ins leave it. A person's hook on that stream does not run where this plugin is seated, and neither does the hook of an organization's plugin left in the `user` tier. |
@@ -436,6 +437,7 @@ use one to carry out a call the model sent until that call is allowed. Best effo
   script call that names one, but for an allowed command under way, and for the user
   file under `allowModsToWriteUserSettings`. It reads settings
   with `$.settings.read`.
+  Any other settings event a plugin raises passes only when a person caused it.
 
 A failure refuses only what matched. With no match no policy is read. A write counts as
 matched where this plugin's own look at where a path leads tells nothing, unless the

@@ -17,6 +17,7 @@ import { isOrganizationsHookCall } from './organizations-hook-call'
 import { pastUsers } from './past-users'
 import { pinnedVariableRefusal } from './pinned-variable-refusal'
 import Policy, { isCloudVariableInUse, isHeldByStarter } from './policy'
+import { passesUnasked, SETTINGS_EVENT_REFUSAL } from './settings-events'
 import { isSkillRow } from './skill-row'
 import {
   registerRefusalOf,
@@ -91,7 +92,27 @@ export function register(on: On) {
 
   on('session.compact', ($, e, next) => next.to(e, 'append'))
 
-  on('settings.*', ($, e, next) => next.to(e, 'append'))
+  // For the policy read of the row below, which that row is left out of.
+  on('settings.read', ($, e, next) => next.to(e, 'append'))
+  on('settings.*', async ($, e, next) => {
+    // Not the memo: a read that another row began may be waiting on this call.
+    const isHeld =
+      !passesUnasked(next.event, next.origin) &&
+      (await Policy.decidedByPolicy(
+        $.settings.read(Policy.SOURCE),
+        Policy.denyRulesHold,
+      ))
+
+    return isHeld ? { deny: SETTINGS_EVENT_REFUSAL } : next.to(e, 'append')
+  }).catch(($, e, next) => {
+    if (next.called) {
+      return next(e)
+    }
+
+    return passesUnasked(next.event, next.origin)
+      ? next.to(e, 'append')
+      : { deny: SETTINGS_EVENT_REFUSAL }
+  })
 
   on('session.info', ($, e, next) => next.to(e, 'append'))
   on('session.redact', ($, e, next) => next.to(e, 'append'))
