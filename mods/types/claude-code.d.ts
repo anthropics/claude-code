@@ -6759,7 +6759,7 @@ declare module 'claude-code' {
       'session.start': SessionStartInput;
       /**
        * Fires when a delivery reaches the session, before it is queued: a relay's
-       * event, a peer's message, a Remote Control prompt, room events; `{ text }`.
+       * event, a peer's message, a Remote Control prompt; `{ text }`.
        *
        * Rewrite with `next({ ...e, text })`, or return `{ consumed: reason }` to
        * take it: nothing is queued, shown or read by the model. `origin`,
@@ -7869,8 +7869,10 @@ declare module 'claude-code' {
        * A streaming hook's (an async generator) counts only while its own code
        * runs, never at a `yield` or while it reads beneath: on `turn.step` the
        * sum over the response; on `process.spawn` per piece, anew at each pull.
+       *
+       * 40 seconds in a build with no JIT, which runs hooks slower; otherwise 10.
        */
-      readonly ms: 10_000;
+      readonly ms: 10_000 | 40_000;
       /**
        * A `.catch` handler's grace: a fresh budget from the moment it is called,
        * on the same clock (its `next` replay and its `$` calls are free).
@@ -17872,7 +17874,7 @@ declare module 'claude-code' {
    */
   export type SessionReceiveEvent = {
       /**
-       * The producing service (`github`; `artifact-room` for a page's events).
+       * The producing service (`github`).
        */
       source: string;
       /**
@@ -17887,10 +17889,6 @@ declare module 'claude-code' {
       from?: string;
       /**
        * The envelope's JSON body (`{ pr: "acme/app#12", outcome: "merged" }`).
-       *
-       * For `artifact-room`, kind `events`: `{ artifact, events, overflow }`, one
-       * burst under origin `task-notification`, each event `{ topic, from,
-       * isOwnViewer, data, isTruncated }` as the page's viewers wrote it.
        */
       data: Record<string, unknown>;
       /**
@@ -21199,7 +21197,7 @@ declare module 'claude-code' {
    * an entry of a tool that exists they say nothing, and the engine lists no tool
    * with them.
    *
-   * A hook that throws, crashes or runs past its 10-second budget is skipped, unless
+   * A hook that throws, crashes or runs past its time budget is skipped, unless
    * its `.catch` answers: the answer is what the others said, without what the hook
    * removed or added on any run, and the event is raised again at the next turn. So
    * is one whose `$` ops hold it past 30 seconds in all: they are aborted. A crash
@@ -24825,8 +24823,8 @@ declare module 'claude-code/testing' {
        * moves it: `clock.now` reads it, and each wait is held.
        *
        * A held wait resolves when an advance crosses the time it is due, and is
-       * dropped when its dispatch aborts; one held past a hook's budget (ten
-       * seconds of real time) is let go, as a hook that overran.
+       * dropped when its dispatch aborts; one held past a hook's budget
+       * (HookBudget's `ms`, of real time) is let go, as a hook that overran.
        *
        * @param on the test's `on`
        * @param options where the clock starts (`now`, 0 when not given)
