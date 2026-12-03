@@ -58,7 +58,7 @@ export function fieldText(
 
 /**
  * The text of a call that the tests read: the outgoing field of a tool that has
- * one, and any other tool's whole input.
+ * one, and any other tool's input.
  *
  * @param tool the tool's name
  * @param input the tool call's input
@@ -66,8 +66,12 @@ export function fieldText(
  */
 export function outgoingText(tool: string, input: unknown): string {
   const field = OUTGOING_FIELDS.get(tool)
+  const text = field === undefined ? textOf(input) : fieldText(input, field)
 
-  return field === undefined ? textOf(input) : fieldText(input, field)
+  // IDENTITY_WORD has these, but a link in a message isn't a request to the site.
+  return /^mcp__.*(?:mail|message|draft|event)/i.test(tool)
+    ? text.replace(/\bsec\.gov\b|browse-edgar/gi, ' ')
+    : text
 }
 
 /**
