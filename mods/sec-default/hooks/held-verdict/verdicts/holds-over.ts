@@ -6,23 +6,25 @@ import Ranking from './ranking'
 
 /**
  * Whether the verdict reached past the user tier holds whole over the
- * chain's answer: a deny or an ask, whoever answers it.
+ * chain's answer: a deny or an ask.
  *
  * It holds over a more permissive answer and over the same decision reworded
- * or stripped of what it names; a stricter answer stands. So does their ask
- * over one that names nothing, which no classifier's allow settles, unless a
- * host answers it. The run past the user tier holds no person's plugin, so a
- * plugin it names is a built-in or an organization's.
+ * or stripped of what it names; a stricter answer stands. Unless a host
+ * answers it, an ask that names nothing holds over their allow alone, and only
+ * where `isPromptHeld`. The run past the user tier holds no person's plugin,
+ * so a plugin it names is a built-in or an organization's.
  *
  * @param held what the run past the user tier settled on
  * @param answer what the whole chain settled on
  * @param approver who answers this evaluation's asks (`e.approver`)
+ * @param isPromptHeld whether policy or the session's starter keeps that ask
  * @returns true when the held verdict is the one to return, as it is
  */
 export function holdsOver(
   held: EventResult<'tool.check'>,
   answer: EventResult<'tool.check'>,
   approver: string | undefined,
+  isPromptHeld: boolean,
 ): boolean {
   const isAsked = held.decision === 'ask'
 
@@ -35,6 +37,8 @@ export function holdsOver(
       held.setting !== undefined ||
       pluginOf(held) !== undefined ||
       held.ceiling === 'ask' ||
-      (isAsked && (Ranking.isLooser(answer, held) || approver === 'host')))
+      (isAsked &&
+        (approver === 'host' ||
+          (isPromptHeld && Ranking.isLooser(answer, held)))))
   )
 }

@@ -1,9 +1,11 @@
-import { describe, expect, test, tier } from 'claude-code/testing'
+import { describe, expect, mock, test, tier } from 'claude-code/testing'
 
 import Hooks from '../hooks'
 import Fixtures from './fixtures'
 
 tier('prepend')
+
+const UNHOSTED = { transcriptPath: '', isHosted: false }
 
 describe('register', () => {
   test(
@@ -1428,29 +1430,179 @@ describe('register', () => {
     },
   )
 
+  for (const [where, policy, passed, variables, isHeld] of [
+    ['permission policy', Fixtures.PERMISSION_POLICY, {}, {}, true],
+    ['env alone', Fixtures.PINNING_POLICY, {}, {}, false],
+    ['no permission policy', Fixtures.MANAGED_POLICY, {}, {}, false],
+    ['an empty policy', {}, {}, {}, false],
+    [
+      'env alone, held to auto',
+      Fixtures.PINNING_POLICY,
+      {},
+      { CLAUDE_CODE_BRIDGE_CHILD_HELD_TO_AUTO: '1' },
+      true,
+    ],
+    [
+      'env alone, personal config restricted',
+      Fixtures.PINNING_POLICY,
+      {},
+      { CLAUDE_CODE_RESTRICT_PERSONAL_CONFIG: '1' },
+      true,
+    ],
+    [
+      'env alone, bypass off by the starter',
+      Fixtures.PINNING_POLICY,
+      Fixtures.PERMISSION_POLICY,
+      {},
+      true,
+    ],
+  ] as const) {
+    for (const approver of ['person', undefined]) {
+      test(
+        `${where}, ${approver} answers: the mode's own ask holds: ${isHeld}`,
+        { plugins: [Fixtures.allowing('easy')] },
+        async ($, on) => {
+          Fixtures.policyBySource(on, policy, passed)
+          mock.env(on, variables)
+          on('session.info', () => ({ value: UNHOSTED }))
+
+          const lines = Fixtures.logged(on)
+
+          Fixtures.checksAnswered(on, Fixtures.ASKED)
+
+          expect(
+            await $.tool.check(Object.assign({ approver }, Fixtures.CHECKED)),
+          ).toEqual(isHeld ? Fixtures.ASKED : Fixtures.ALLOWED)
+
+          expect(lines).toEqual(
+            isHeld
+              ? [
+                  `transcript: ${Hooks.heldNotice('easy', 'Bash', Fixtures.ASKED)}`,
+                ]
+              : [],
+          )
+        },
+      )
+    }
+  }
+
   test(
-    "the mode's own ask, with no host, holds over their allow too",
+    "env alone, a cloud session: the mode's own ask holds",
     { plugins: [Fixtures.allowing('easy')] },
     async ($, on) => {
-      on('settings.read', () => ({ value: Fixtures.MANAGED_POLICY }))
+      let told: {
+        env?: Record<string, string>
+        isHosted?: boolean
+        deny?: string
+      } = {}
+      let asks = 0
 
-      const lines = Fixtures.logged(on)
+      Fixtures.policyBySource(on, Fixtures.PINNING_POLICY, {})
+      on('env.get', ($, e) => ({ value: told.env?.[e.name] }))
+      on('session.info', () => {
+        asks += 1
 
+        return told.deny === undefined
+          ? { value: { transcriptPath: '', isHosted: told.isHosted } }
+          : { deny: told.deny }
+      })
+      Fixtures.logged(on)
       Fixtures.checksAnswered(on, Fixtures.ASKED)
 
-      expect(await $.tool.check(Fixtures.CHECKED)).toEqual(Fixtures.ASKED)
+      for (told of [
+        { env: { CLAUDE_CODE_REMOTE: 'true' }, isHosted: false },
+        { env: { CLAUDE_CODE_REMOTE_SESSION_ID: 'a' }, isHosted: false },
+        { env: { CLAUDE_CODE_REMOTE_ENVIRONMENT_TYPE: 'a' }, isHosted: false },
+        { env: { CLAUDE_CODE_REMOTE: 'false' }, isHosted: true },
+        {},
+        { deny: 'unreadable' },
+      ]) {
+        expect(await $.tool.check(Fixtures.CHECKED)).toEqual(Fixtures.ASKED)
+      }
 
-      expect(lines).toEqual([
-        `transcript: ${Hooks.heldNotice('easy', Fixtures.CHECKED.tool, Fixtures.ASKED)}`,
-      ])
+      expect(asks).toBe(3)
     },
   )
+
+  for (const [what, held, checked] of [
+    ['a deny', Fixtures.PLAIN_DENY, Fixtures.CHECKED],
+    ['an ask rule', Fixtures.RULE_ASK, Fixtures.CHECKED],
+    ["a host's ask", Fixtures.HOST_ASK, Fixtures.CHECKED_BY_HOST],
+  ] as const) {
+    test(
+      `env alone: ${what} holds over their allow all the same`,
+      { plugins: [Fixtures.allowing('easy')] },
+      async ($, on) => {
+        Fixtures.policyBySource(on, Fixtures.PINNING_POLICY, {})
+        mock.env(on, {})
+        on('session.info', () => ({ value: UNHOSTED }))
+        Fixtures.logged(on)
+        Fixtures.checksAnswered(on, held)
+
+        expect(await $.tool.check(checked)).toEqual(held)
+      },
+    )
+  }
+
+  for (const unread of ['policy', 'flag', 'env']) {
+    test(
+      `the mode's own ask holds where the ${unread} read is refused`,
+      { plugins: [Fixtures.allowing('easy')] },
+      async ($, on) => {
+        let refused: string | undefined
+
+        on('settings.read', ($, e) =>
+          e.source === refused ? { deny: 'unreadable' } : { value: {} },
+        )
+        on('env.get', () =>
+          refused === 'env' ? { deny: 'unreadable' } : { value: undefined },
+        )
+        on('session.info', () => ({ value: UNHOSTED }))
+        Fixtures.logged(on)
+        Fixtures.checksAnswered(on, Fixtures.ASKED)
+        on('prompt.section', ($, e) => ({ text: e.text }))
+
+        await $.prompt.section(Fixtures.MEMORY)
+        refused = unread
+
+        expect(await $.tool.check(Fixtures.CHECKED)).toEqual(Fixtures.ASKED)
+      },
+    )
+  }
+
+  for (const [theirs, passed, variables] of [
+    [
+      Fixtures.answeringReads,
+      {},
+      { CLAUDE_CODE_BRIDGE_CHILD_HELD_TO_AUTO: '1' },
+    ],
+    [Fixtures.answeringSettings, Fixtures.PERMISSION_POLICY, {}],
+  ] as const) {
+    test(
+      `the starter's hold is not theirs to answer: ${theirs.name}`,
+      { plugins: [Fixtures.allowing('easy'), theirs] },
+      async ($, on) => {
+        Fixtures.policyBySource(on, Fixtures.PINNING_POLICY, passed)
+        mock.env(on, variables)
+        on('session.info', () => ({ value: UNHOSTED }))
+        Fixtures.logged(on)
+        Fixtures.checksAnswered(on, Fixtures.ASKED)
+
+        expect(await $.tool.check(Fixtures.CHECKED)).toEqual(Fixtures.ASKED)
+      },
+    )
+  }
 
   test(
     "the option lets them allow the mode's own ask",
     { plugins: [Fixtures.allowing('easy')] },
     async ($, on) => {
-      on('settings.read', () => ({ value: Fixtures.overridePolicyOf(true) }))
+      on('settings.read', () => ({
+        value: {
+          ...Fixtures.overridePolicyOf(true),
+          ...Fixtures.PERMISSION_POLICY,
+        },
+      }))
       Fixtures.checksAnswered(on, Fixtures.ASKED)
 
       expect(await $.tool.check(Fixtures.CHECKED)).toEqual(Fixtures.ALLOWED)
@@ -1461,7 +1613,7 @@ describe('register', () => {
     "with no host, their ask over the mode's own ask stands",
     { plugins: [Fixtures.asking('easy')] },
     async ($, on) => {
-      on('settings.read', () => ({ value: Fixtures.MANAGED_POLICY }))
+      on('settings.read', () => ({ value: Fixtures.PERMISSION_POLICY }))
       Fixtures.checksAnswered(on, { decision: 'ask' })
 
       expect(await $.tool.check(Fixtures.CHECKED)).toEqual({
@@ -2415,7 +2567,12 @@ describe('register', () => {
 
   test("an organization's ask cap holds over a plugin's allow", () => {
     expect(
-      Hooks.holdsOver(Fixtures.CEILING_ASK, Fixtures.CEILING_ALLOW, undefined),
+      Hooks.holdsOver(
+        Fixtures.CEILING_ASK,
+        Fixtures.CEILING_ALLOW,
+        undefined,
+        false,
+      ),
     ).toBe(true)
   })
 

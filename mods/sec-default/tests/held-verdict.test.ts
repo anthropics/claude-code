@@ -6,7 +6,7 @@ import Fixtures from './fixtures'
 tier('prepend')
 
 describe('held-verdict', () => {
-  test('over an allow: any deny and any ask', () => {
+  test('over an allow: any deny, any named ask, a plain ask if held', () => {
     expect(
       [
         Fixtures.RULE_DENY,
@@ -16,16 +16,28 @@ describe('held-verdict', () => {
         Fixtures.PLAIN_DENY,
         Fixtures.ASKED,
         Fixtures.ALLOWED,
-      ].map(held => Hooks.holdsOver(held, Fixtures.ALLOWED, undefined)),
-    ).toEqual([true, true, true, true, true, true, false])
+      ].map(held =>
+        [true, false].map(isPromptHeld =>
+          Hooks.holdsOver(held, Fixtures.ALLOWED, undefined, isPromptHeld),
+        ),
+      ),
+    ).toEqual([
+      [true, true],
+      [true, true],
+      [true, true],
+      [true, true],
+      [true, true],
+      [true, false],
+      [false, false],
+    ])
   })
 
   test("a setting's ask and a host's hold over an allow and a rewording", () => {
     expect(
       [Fixtures.SETTING_ASK, Fixtures.HOST_ASK].map(held => [
-        Hooks.holdsOver(held, Fixtures.ALLOWED, 'host'),
-        Hooks.holdsOver(held, Fixtures.ASKED, 'host'),
-        Hooks.holdsOver(held, { ...held }, 'host'),
+        Hooks.holdsOver(held, Fixtures.ALLOWED, 'host', false),
+        Hooks.holdsOver(held, Fixtures.ASKED, 'host', false),
+        Hooks.holdsOver(held, { ...held }, 'host', false),
       ]),
     ).toEqual([
       [true, true, false],
@@ -33,11 +45,11 @@ describe('held-verdict', () => {
     ])
   })
 
-  test("the mode's ask holds whoever answers; their ask, under a host", () => {
+  test("a held mode's ask holds whoever answers; their ask, under a host", () => {
     expect(
       ['person', undefined, 'host'].map(approver =>
         [Fixtures.ALLOWED, Fixtures.HOST_ASK, Fixtures.PLAIN_DENY].map(answer =>
-          Hooks.holdsOver(Fixtures.ASKED, answer, approver),
+          Hooks.holdsOver(Fixtures.ASKED, answer, approver, true),
         ),
       ),
     ).toEqual([
@@ -75,9 +87,9 @@ describe('held-verdict', () => {
         Fixtures.HOOK_DENY,
         Fixtures.HOOK_ASK,
       ].map(held => [
-        Hooks.holdsOver(held, Fixtures.ASKED, undefined),
-        Hooks.holdsOver(held, Fixtures.PLAIN_DENY, undefined),
-        Hooks.holdsOver(held, { ...held }, undefined),
+        Hooks.holdsOver(held, Fixtures.ASKED, undefined, false),
+        Hooks.holdsOver(held, Fixtures.PLAIN_DENY, undefined, false),
+        Hooks.holdsOver(held, { ...held }, undefined, false),
       ]),
     ).toEqual([
       [true, true, false],
@@ -96,6 +108,7 @@ describe('held-verdict', () => {
           reason: Fixtures.RULE_ASK.reason,
         },
         undefined,
+        false,
       ),
     ).toBe(true)
   })
@@ -111,6 +124,7 @@ describe('held-verdict', () => {
           setting: 'permissions.blockReadsOutsideWorkingDirectories',
         },
         undefined,
+        true,
       ),
     ).toBe(false)
   })

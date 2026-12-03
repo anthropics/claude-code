@@ -2,7 +2,7 @@ import type { EngineInterface } from 'claude-code'
 
 import { CLOUD_VARIABLES } from './cloud-variables.js'
 
-const ON = /^\s*(1|true|yes|on)\s*$/i
+export const ON = /^\s*(1|true|yes|on)\s*$/i
 
 /**
  * Whether a variable is one of a cloud the session runs on: a switch of that

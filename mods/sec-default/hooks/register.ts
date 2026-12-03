@@ -16,7 +16,7 @@ import { managedModsOnlyRefusal } from './managed-mods-only-refusal'
 import { isOrganizationsHookCall } from './organizations-hook-call'
 import { pastUsers } from './past-users'
 import { pinnedVariableRefusal } from './pinned-variable-refusal'
-import Policy, { isCloudVariableInUse } from './policy'
+import Policy, { isCloudVariableInUse, isHeldByStarter } from './policy'
 import { isSkillRow } from './skill-row'
 import {
   registerRefusalOf,
@@ -414,8 +414,15 @@ export function register(on: On) {
     const held = await next.to(e, 'append')
 
     const { approver }: { tool: string; approver?: string } = e
+    const isPromptHeld =
+      held.decision === 'ask' &&
+      ((await Policy.decidedByPolicy(
+        readPolicy(() => $.settings.read(Policy.SOURCE)),
+        Policy.permissionPolicySet,
+      )) ||
+        (await isHeldByStarter($)))
 
-    if (!HeldVerdict.holdsOver(held, answer, approver)) {
+    if (!HeldVerdict.holdsOver(held, answer, approver, isPromptHeld)) {
       return answer
     }
 
