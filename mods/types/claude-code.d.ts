@@ -3600,8 +3600,8 @@ declare module 'claude-code' {
            * Runs one text completion through the session's own API client and
            * resolves a result: the reply's text and cost, or why there is no text.
            *
-           * No tools or history but its own, no system prompt but the CLI's identity
-           * and `request.system`; ModelCompleteRequest says the rest. Only a request
+           * Without `from`, no tools or history but its own, no system prompt but the
+           * CLI's identity and `request.system` (ModelCompleteRequest). Only a request
            * the engine refuses to send (a blocked model, a bad cap) rejects.
            *
            * An answered request counts toward the session's cost total, `/cost` and
@@ -3628,7 +3628,8 @@ declare module 'claude-code' {
            * }
            * const cancel = () => stop.abort()
            */
-          complete: (request: ModelCompleteRequest, options?: ModelCompleteOptions) => Promise<ModelCompleteResult>;
+          complete(request: ModelCompleteRequest | ModelPrefixRequest, options?: ModelCompleteOptions): Promise<ModelCompleteResult>;
+          complete(request: ModelCompleteRequest, options?: ModelCompleteOptions): Promise<ModelCompleteResult>;
           /**
            * Runs `complete`'s completion as a stream: the reply's text piece by
            * piece as the model writes it, then the result `complete` resolves to.
@@ -3641,7 +3642,7 @@ declare module 'claude-code' {
            *
            * The call is heard as a `model.complete`: the hooks there (`*` and
            * `model.*` too) refuse, rewrite or answer it. Where any such hook hears
-           * the call the text arrives as one piece.
+           * the call (with `from`, on `model.fork` too) the text arrives as one piece.
            *
            * @param request what `complete` takes
            * @param options `signal`, as `complete`'s: the stream returns `aborted`
@@ -3652,7 +3653,8 @@ declare module 'claude-code' {
            * for await (const { text } of reply) $.ui.status((shown += text))
            * const r = await reply.result
            */
-          stream: (request: ModelCompleteRequest, options?: ModelCompleteOptions) => HookStream<ModelStreamChunk, ModelCompleteResult>;
+          stream(request: ModelCompleteRequest | ModelPrefixRequest, options?: ModelCompleteOptions): HookStream<ModelStreamChunk, ModelCompleteResult>;
+          stream(request: ModelCompleteRequest, options?: ModelCompleteOptions): HookStream<ModelStreamChunk, ModelCompleteResult>;
           /**
            * Runs one tool-less completion over the session's OWN transcript as the
            * main thread last sent it, so the API serves that prefix from its cache.
@@ -9036,7 +9038,8 @@ declare module 'claude-code' {
    */
   export type ModelCompleteInput = {
       /**
-       * Which model answers, as the request named it (ModelCompleteRequest).
+       * Which model answers, as the request named it (ModelCompleteRequest);
+       * where `from` left it out, the id that conversation runs on.
        */
       model: string;
       /**
@@ -9052,7 +9055,7 @@ declare module 'claude-code' {
        * What precedes the completion as its system prompt, as text joined as
        * `prompt` is; absent when the caller gave none.
        *
-       * Passing `null` or `false` down sends none.
+       * Passing `null` or `false` down sends none; with `from`, the conversation's.
        */
       system?: string;
       /**
@@ -9070,9 +9073,9 @@ declare module 'claude-code' {
        */
       promptBlocks?: readonly ModelTextBlock[];
       /**
-       * The caller's messages; beside `tools`, its text as one. Those that still
-       * open or close `prompt` go on down, what lies between as user text, less
-       * media. A change inside one tool result stays in it.
+       * The caller's messages; beside `tools` or `from`, its text as one. Those
+       * that still open or close `prompt` go on down, what lies between as user
+       * text, less media. A change inside one tool result stays in it.
        */
       promptMessages?: readonly ApiMessage[];
       /**
@@ -9080,6 +9083,15 @@ declare module 'claude-code' {
        * reads as user text. A hook may swap them, and adds none to a call without.
        */
       tools?: readonly ModelTool[];
+      /**
+       * The conversation continued, as the request named it; no part of `prompt`.
+       * A call that a hook passes down with it added or dropped is refused. Where
+       * no tools would be sent, `tools` is empty and the model can call none.
+       */
+      from?: {
+          agentId?: string;
+          upTo?: string;
+      };
       /**
        * The caller's blocks of `system`, read against `system` exactly as
        * `promptBlocks` is against `prompt`. Absent for a string or none.
@@ -9134,7 +9146,7 @@ declare module 'claude-code' {
   export type ModelCompleteRequest = {
       /**
        * An alias (`haiku`) or a full model id; resolved and allowlist-checked like
-       * a `--model` value.
+       * a `--model` value. With `from` it can be left out (ModelPrefixRequest).
        */
       model: string;
       /**
@@ -9161,6 +9173,36 @@ declare module 'claude-code' {
        * None runs: send the reply's `content` and your results back to go on.
        */
       tools?: readonly ModelTool[];
+      /**
+       * Sends `prompt` after a conversation's last request, in one request that
+       * runs no tool. Hooks on `model.fork` hear the call too.
+       *
+       * `model` or `system` replaces the conversation's and misses its cache;
+       * `effort` is held as a fork's; `maxTokens` defaults to the conversation's;
+       * marks are dropped; `tools`, `schema` and `thinking` are refused. With
+       * nothing to read (no request yet, no such agent or row), or where messages
+       * are refused, it is refused.
+       *
+       * A hook on `model.complete`, which hears a stream too, can change such a
+       * call: `claude plugin validate` shows it as that hook, and the hooks on
+       * `model.fork` still fire.
+       *
+       * @example
+       * await $.model.complete({ from: { agentId: e.agentId }, prompt: "Risks?" })
+       */
+      from?: {
+          /**
+           * Absent, the main conversation as `$.model.fork` reads it. Refused for an
+           * agent past the 16 that answered last, silent since a compaction, or
+           * last heard while no mod that makes these calls was loaded.
+           */
+          agentId?: string;
+          /**
+           * The `uuid` of the last row sent, as `$.session.messages({ last })` lists
+           * it; absent, all. A tool call answered past it is left out too.
+           */
+          upTo?: string;
+      };
       /**
        * Precedes the completion as its system prompt, after the CLI's identity
        * block: a string, or blocks of text as `prompt` takes. Default none.
@@ -9260,8 +9302,8 @@ declare module 'claude-code' {
        */
       text: string;
       /**
-       * With messages or `tools`, the reply's blocks, less a `tool_use` that
-       * `maxTokens` cut short. A call alone answers with `text` "".
+       * With messages, `tools` or `from`, the reply's blocks, less a `tool_use`
+       * that `maxTokens` cut short. A call alone answers with `text` "".
        *
        * A hook reads all of it in `text`, on a call of its own too. Where one
        * changes either (trimming apart), this is one block holding `text`.
@@ -9488,6 +9530,14 @@ declare module 'claude-code' {
        * if (!r.isAnswered && r.reason === "nothing-to-fork") return next(e)
        */
       reason: 'nothing-to-fork';
+  };
+
+  /**
+   * A request with `from`: with no `model`, the conversation's own answers.
+   */
+  type ModelPrefixRequest = Omit<ModelCompleteRequest, 'model'> & {
+      model?: string;
+      from: object;
   };
 
   /**
@@ -10123,7 +10173,8 @@ declare module 'claude-code' {
           options?: ClassifyOptions;
       };
       /**
-       * The argument of `$.model.fork(request)`.
+       * The argument of `$.model.fork(request)`. Also raised for a
+       * `model.complete` that names `from`, beneath each tier's hooks on that.
        */
       'model.fork': ModelForkRequest;
       /**
