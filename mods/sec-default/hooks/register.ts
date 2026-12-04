@@ -118,6 +118,8 @@ export function register(on: On) {
   on('session.redact', ($, e, next) => next.to(e, 'append'))
   on('state.get', { plugin: 'engine' }, ($, e, next) => next.to(e, 'append'))
 
+  // It only passes the record on, so the engine raises none where no other plugin would see it.
+  // Before it does more, end that skip: a test in the engine's repository fails and says where.
   on('telemetry.log', { to: 'collector' }, ($, e, next) => next.to(e, 'append'))
 
   // It refuses, so it is never skipped when alone. No call on `$` here: a hook

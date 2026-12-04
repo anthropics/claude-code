@@ -209,7 +209,8 @@ runs the `tool.check` chain, where before only a session with such a plugin
 did. So has hooking `ui.log`, `env.get`, `env.set`, `session.identity`, `session.info`, `session.redact` and `wasm.compile`: each such call of any
 plugin's now runs a chain, an `env.set` from outside the organization's tiers waits on
 the policy read, as does each `tool.offer` that runs a chain, and a `wasm.compile` carries its bytes as base64.
-So has hooking `telemetry.log`: a session raises its event records through the chain even with no collector set up.
+So has hooking `telemetry.log`: beside another plugin's hook on it, a session raises its event records through the chain even with no collector set up.
+Where only the copy built into Claude Code and the built-in telemetry plugin hook it, a session with no collector skips that chain.
 Where the copy built into Claude Code is the only plugin that
 hooks `env.get`, `command.describe`, `tool.describe`, `tool.offer`, `agent.offer`,
 `agent.report`, `attribution.text`, `prompt.section` or a `vcs` event but `vcs.diff`, a `$.env.get` call and the engine's own
