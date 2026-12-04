@@ -8893,6 +8893,10 @@ declare module 'claude-code' {
        * sdk | plugin | user | project | local | dynamic | managed | enterprise | claudeai | agent - an open set; treat unknown values as an unrecognized configured source, never as sdk.
        */
       source: string;
+      /**
+       * Only on tool hook inputs. Claude Desktop or the VS Code extension started this session and says that this server is its own. Some of these servers run commands or control the computer, so check `name` and `tool_name` too before you allow a call. Absence means unknown: cloud sessions, most nested ones, older versions and some of the app's own servers leave it out.
+       */
+      built_in?: true;
   };
 
   /**
