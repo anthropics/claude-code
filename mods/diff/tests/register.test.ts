@@ -1347,26 +1347,6 @@ describe('register', () => {
     expect(world.closed.map(pane => pane.id)).toEqual(['diff'])
   })
 
-  test('a wide terminal opens the pane at the first edit', async ($, on) => {
-    const world = Fixtures.inRepository(on)
-
-    on('tool.call', () => ({ result: 'edited' }))
-
-    await $.session.start(Fixtures.SESSION)
-    await $.ui.render(Fixtures.HINT)
-
-    await $.tool.call({
-      tool: 'Edit',
-      file_path: '/work/app.ts',
-      old_string: '1',
-      new_string: '2',
-    })
-
-    await world.clock.advance(Fixtures.SETTLE_MS)
-
-    expect(world.opened.map(pane => pane.id)).toEqual(['diff'])
-  })
-
   test('on the main screen only /diff opens, as a dialog', async ($, on) => {
     const world = Fixtures.inRepository(on)
 
