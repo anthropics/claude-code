@@ -16,8 +16,8 @@ export const HOT_RELOAD_QUESTION =
   'Your organization asks you to confirm before mods Claude writes turn on. Turn them on in this session?'
 
 /**
- * Where a person's yes for a folder is kept: this plugin's `$.store`, across the
- * sessions that resume it.
+ * What a person's yes for a folder is kept under, in this plugin's `$.store` or
+ * its file (yesFileOf), across the sessions that resume it.
  *
  * @param folder the folder (devModsFolderOf)
  * @returns the key

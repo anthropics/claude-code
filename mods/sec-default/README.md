@@ -143,6 +143,9 @@ mode:
   keeps the session's id, asks nothing. A fork has an id of its own, and with it a
   folder no yes covers. Only a yes is kept. If the write fails, the yes still stands
   for the process; if the read fails, this plugin asks.
+- On a cloud session's own machine the yes is kept in a file beside the plugins'
+  stores instead, since it is about a folder on that disk. Where this plugin cannot
+  tell where it runs, it asks and keeps nothing.
 - A yes covers later edits and later mods in the folder: what Claude writes there
   afterwards loads without another question.
 - With nobody to answer (`claude -p`, no session bound yet, the question rejected
@@ -158,7 +161,7 @@ mode:
 Known limits:
 
 - The question goes through `$.ui.ask`, so a person's own mod already loaded, or a
-  host, can answer it. The yes sits in this plugin's `$.store`, a file under the
+  host, can answer it. The yes sits in a file under the
   plugins directory that anything running as the person can write, Claude's Bash
   and Write tools in those modes included.
 - It covers mods, not what Claude can run through Bash in those modes.
@@ -228,8 +231,8 @@ From then on each of those events runs its chain.
 ## What it calls on `$`
 
 `settings.read`, `session.info`, `ui.log`: to the debug log, and for the one line a person reads
-when something held over a plugin of theirs, and `ui.ask` and `store.get` and
-`store.set`, for `forceHotReloadPrompt`, and `tool.check`, `fs.stat`, `fs.list` and
+when something held over a plugin of theirs, and `ui.ask`, `store.get`,
+`store.set`, `fs.read` and `fs.write`, for `forceHotReloadPrompt`, and `tool.check`, `fs.stat`, `fs.list` and
 `env.get`, to tell whether a mod repeats a call or writes a settings file, and
 whether the plain prompt holds. It continues to
 the `append` tier with `next.to`, which only a plugin in a managed tier may
