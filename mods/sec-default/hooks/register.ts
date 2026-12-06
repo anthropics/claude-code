@@ -420,6 +420,9 @@ export function register(on: On) {
       memory.checked(id, call, EarlyRun.makerOf(id, next.origin))
     }
 
+    const capped = HeldVerdict.underAskCap(next.origin, () =>
+      readPolicy(() => $.settings.read(Policy.SOURCE)),
+    )
     const answer = await next(e)
     const mods = HeldVerdict.rewrittenByUsers(next.trace)
 
@@ -431,7 +434,7 @@ export function register(on: On) {
       ))
 
     if (!shouldRecheck) {
-      return answer
+      return capped(answer)
     }
 
     const held = await next.to(e, 'append')
@@ -446,7 +449,7 @@ export function register(on: On) {
         (await isHeldByStarter($)))
 
     if (!HeldVerdict.holdsOver(held, answer, approver, isPromptHeld)) {
-      return answer
+      return capped(answer)
     }
 
     const lines = HeldVerdict.untoldNotices(told, mods, e.tool, held)
@@ -455,7 +458,7 @@ export function register(on: On) {
       $.ui.log(line)
     }
 
-    return held
+    return capped(held)
   }).catch(async ($, e, next) => {
     if (isOrganizationsHookCall(next.origin)) {
       return next.to(e, 'append')
@@ -468,7 +471,13 @@ export function register(on: On) {
       Policy.denyRulesHold,
     )
 
-    return shouldVouch ? HeldVerdict.caughtAnswer(last, next.trace) : last
+    const capped = HeldVerdict.underAskCap(next.origin, () =>
+      readPolicy(() => $.settings.read(Policy.SOURCE)),
+    )
+
+    return shouldVouch
+      ? capped(HeldVerdict.caughtAnswer(last, next.trace))
+      : last
   })
 
   // The engine raises nothing here where this is the built-in copy and no other hook could run.

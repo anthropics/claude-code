@@ -1,6 +1,7 @@
 import type { EngineInterface } from 'claude-code'
 
 import type { FirstFolder } from './config-folders.js'
+import { isStoredSettingsFile } from './is-stored-settings-file.js'
 import { placed } from './placed.js'
 
 /**
@@ -15,8 +16,10 @@ import { placed } from './placed.js'
 export async function isUserSettingsFile(
   $: EngineInterface,
   path: string,
-  { folder }: FirstFolder,
+  first: FirstFolder,
 ): Promise<boolean> {
+  const { folder } = first
+
   if (folder === undefined) {
     return false
   }
@@ -28,5 +31,9 @@ export async function isUserSettingsFile(
     placed($, `${folder}/keybindings.json`),
   ]).catch(() => [])
 
-  return real !== undefined && files.includes(real)
+  return (
+    real !== undefined &&
+    files.includes(real) &&
+    !(await isStoredSettingsFile($, path, real, first))
+  )
 }

@@ -1,6 +1,7 @@
 import type { EngineInterface } from 'claude-code'
 
 import { configFolders, type FirstFolder } from './config-folders.js'
+import { isStoredSettingsFile } from './is-stored-settings-file.js'
 import { BY_NAME, fold, isWindows, placed, shortened } from './placed.js'
 
 /**
@@ -54,6 +55,7 @@ export async function isSettingsFile(
     isNamed(short) ||
     isNamed(real) ||
     files.some(file => fold(file) === fold(real)) ||
+    (await isStoredSettingsFile($, path, real, first)) ||
     (mayTake &&
       (files.some(file => fold(file).startsWith(fold(`${real}/`))) ||
         (await isLinkOnTheWay())))
