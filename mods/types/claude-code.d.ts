@@ -7869,8 +7869,10 @@ declare module 'claude-code' {
        *
        * Past it the hook is absent as if it had no handler; `next.error.budget`
        * and `next.budget.ms` both read it there. `engine.create` has no budget.
+       *
+       * 15 seconds in a build with no JIT; otherwise 1.
        */
-      readonly catchMs: 1_000;
+      readonly catchMs: 1_000 | 15_000;
       /**
        * How long a hook may keep running after `next.signal` aborted (the person
        * interrupted, a hook above settled first, its own budget ran out).
