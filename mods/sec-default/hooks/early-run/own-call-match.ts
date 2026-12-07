@@ -6,6 +6,7 @@ import { CODE_TOOLS } from './code-tools.js'
 import type { FirstFolder } from './config-folders.js'
 import type { createCallMemory } from './create-call-memory.js'
 import { isSettingsFile } from './is-settings-file.js'
+import { listedModRefusal } from './listed-mod-refusal.js'
 import { namesSettingsFile } from './names-settings-file.js'
 import { fold, placed } from './placed.js'
 import type { FileWrite } from './refusal-of.js'
@@ -25,7 +26,8 @@ import { writtenPathOf } from './written-path-of.js'
  * @param asker the mod
  * @param by what makes the write, past `tool.call`; `take` where it may stand for a remove
  * @returns the remembered calls it repeats, whether it reaches a settings file,
- *          and for a Write or an Edit what refusalOf asks of the file
+ *          for a Write or an Edit what refusalOf asks of the file, and the
+ *          refusal where it reaches a listed mod
  */
 export async function ownCallMatch(
   $: EngineInterface,
@@ -34,7 +36,7 @@ export async function ownCallMatch(
   call: Call,
   asker: string,
   by?: 'tool' | 'fs' | 'take',
-): Promise<{ repeated: Call[]; isSettings: boolean; write?: FileWrite }> {
+): Promise<{ repeated: Call[]; isSettings: boolean; write?: FileWrite; listed?: string }> {
   const own = bounded(call)
   const path = writtenPathOf(own, by && '')
 
@@ -48,6 +50,7 @@ export async function ownCallMatch(
     return {
       repeated: await writeRepeats($, remembered, path),
       isSettings: await isSettingsFile($, path, first, by === 'take'),
+      listed: await listedModRefusal($, path),
       ...(own.tool !== 'NotebookEdit' && { write: { path, first, remembered } }),
     }
   }
