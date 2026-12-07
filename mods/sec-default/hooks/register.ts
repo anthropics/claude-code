@@ -16,7 +16,11 @@ import { managedModsOnlyRefusal } from './managed-mods-only-refusal'
 import { isOrganizationsHookCall } from './organizations-hook-call'
 import { pastUsers } from './past-users'
 import { pinnedVariableRefusal } from './pinned-variable-refusal'
-import Policy, { isCloudVariableInUse, isHeldByStarter } from './policy'
+import Policy, {
+  isCloudVariableInUse,
+  isHeldByStarter,
+  policyOf,
+} from './policy'
 import { passesUnasked, SETTINGS_EVENT_REFUSAL } from './settings-events'
 import { isSkillRow } from './skill-row'
 import {
@@ -99,7 +103,7 @@ export function register(on: On) {
     const isHeld =
       !passesUnasked(next.event, next.origin) &&
       (await Policy.decidedByPolicy(
-        $.settings.read(Policy.SOURCE),
+        policyOf($),
         Policy.denyRulesHold,
       ))
 
@@ -197,7 +201,7 @@ export function register(on: On) {
     // only then: a memo younger than that change would answer it for good.
     const policy =
       next.origin.tier === 'core'
-        ? $.settings.read(Policy.SOURCE)
+        ? policyOf($)
         : readPolicy(() => $.settings.read(Policy.SOURCE))
     const managed = await policy.catch(() => undefined)
     const beneath = memory.listed(await next.to(e, 'append'))
@@ -229,7 +233,7 @@ export function register(on: On) {
     }
   }).catch(async ($, e, next) =>
     Policy.orgRemovalsApplied(
-      await $.settings.read(Policy.SOURCE).catch(() => undefined),
+      await policyOf($).catch(() => undefined),
       withoutRefusedTools(
         memory.listed(
           await next.to(e, 'append').catch(() => ({ deny: TOOL_LIST_REFUSAL })),
@@ -420,8 +424,9 @@ export function register(on: On) {
       memory.checked(id, call, EarlyRun.makerOf(id, next.origin))
     }
 
+    // Not the memo, here and in the `.catch`: this rule goes by the read as it came.
     const capped = HeldVerdict.underAskCap(next.origin, () =>
-      readPolicy(() => $.settings.read(Policy.SOURCE)),
+      $.settings.read(Policy.SOURCE),
     )
     const answer = await next(e)
     const mods = HeldVerdict.rewrittenByUsers(next.trace)
@@ -472,7 +477,7 @@ export function register(on: On) {
     )
 
     const capped = HeldVerdict.underAskCap(next.origin, () =>
-      readPolicy(() => $.settings.read(Policy.SOURCE)),
+      $.settings.read(Policy.SOURCE),
     )
 
     return shouldVouch
@@ -683,7 +688,7 @@ export function register(on: On) {
     admittedAs.set(e.name, e.provenance)
     pastManagedOnly.delete(e.name)
 
-    const policy = await $.settings.read(Policy.SOURCE)
+    const policy = await policyOf($)
     const folder = HotReloadPrompt.devModsFolderOf(e.root)
 
     if (Policy.isManagedModsOnly(policy) && !usesNothing(e.uses)) {

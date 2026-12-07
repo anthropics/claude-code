@@ -54,6 +54,19 @@ describe('create-policy-memo', () => {
     expect(reads()).toBe(2)
   })
 
+  test('what it serves is the view of the read', async () => {
+    const memo = Policy.createPolicyMemo(Policy.POLICY_MEMO_MS, () => 0)
+    const served = await memo(() =>
+      Promise.resolve({
+        ...Fixtures.overridePolicyOf(true),
+        managedTiers: [],
+        administratorPolicy: {},
+      }),
+    )
+
+    expect(Policy.denyRulesHold(served)).toBe(true)
+  })
+
   test('a failed read is served for its window: fails closed', async () => {
     const memo = Policy.createPolicyMemo(Policy.POLICY_MEMO_MS, () => 0)
 

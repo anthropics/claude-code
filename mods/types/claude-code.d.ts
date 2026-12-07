@@ -5220,6 +5220,11 @@ declare module 'claude-code' {
            * and every other read leave out the folder's files, and the engine
            * raises none of its own.
            *
+           * With several managed tiers, the `policy` read also holds `managedTiers`,
+           * highest first (`{ source, settings, personWritable? }`), and
+           * `administratorPolicy`, composed of administrators' and the host's tiers
+           * alone. A hook that rewrites the answer covers these keys too.
+           *
            * Raised by a plugin's call, and by the engine for its own merge once
            * the loaded plugins or the settings have changed, `next.origin` then
            * the engine. What the hooks answer there is what every reader of the

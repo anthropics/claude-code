@@ -1,4 +1,4 @@
-import type { EngineInterface } from 'claude-code'
+import type { EngineInterface, Settings } from 'claude-code'
 
 import Policy from '../policy'
 import { configFolders, type FirstFolder } from './config-folders.js'
@@ -7,7 +7,9 @@ import { fold, placed, shortened } from './placed.js'
 export const STORED = ['remote-settings.json'].map(fold)
 const NO_RULE = [
   '$schema',
+  'administratorPolicy',
   'managedSourcesBehavior',
+  'managedTiers',
   'personWritablePolicy',
   'wslInheritsWindowsSettings',
 ]
@@ -32,10 +34,14 @@ const startsIn = (folder: string): string[] =>
 
 export async function isStoredHeld($: EngineInterface): Promise<boolean> {
   try {
-    return (
-      (await $.session.info()).isHosted !== true &&
-      !Object.entries(await $.settings.read(Policy.SOURCE)).every(isNoRule)
-    )
+    if ((await $.session.info()).isHosted === true) {
+      return false
+    }
+
+    const read = await $.settings.read(Policy.SOURCE)
+    const both: Settings[] = [read, Object(read.administratorPolicy)]
+
+    return both.some(policy => !Object.entries(policy).every(isNoRule))
   } catch {
     return true
   }

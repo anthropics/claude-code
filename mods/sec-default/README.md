@@ -291,8 +291,9 @@ prompt below, and may still tighten one:
   the host restricts personal config, where `--settings` set
   `permissions.disableBypassPermissionsMode`, and where a read fails. Elsewhere
   their allow settles it, with no notice.
-- Limits: a managed source that was denied, has not arrived yet or is shadowed
-  by another reads as setting nothing, and `--restricted` is not seen. Where
+- Limits: a managed source that was denied, has not arrived yet or is replaced
+  by an administrator's higher one reads as setting nothing, apart from what
+  the engine takes from every source, and `--restricted` is not seen. Where
   nothing is set, every ask that names nothing, the engine's safety prompts
   included, is a person's plugin's to settle.
 - A held ask holds whoever answers it: a terminal's dialog, the IDE pane, the
@@ -375,7 +376,9 @@ policy that cannot be read leaves them all holding. So does a policy no
 administrator composed: where the only policy is a document the person can
 write themselves (the Windows `HKCU` hive), or a remote policy the server
 has not yet confirmed this session, the option is not taken from it.
-That policy still holds what it holds; it grants nothing. A Cowork cloud
+That policy still holds what it holds; it grants nothing. With several managed
+sources, what `administratorPolicy` holds is held too, and an option is taken
+only where it says so as well. A Cowork cloud
 session sets the option aside in the settings its organization serves.
 
 ## At the classifier
