@@ -6333,10 +6333,10 @@ declare module 'claude-code' {
        *   auto mode's checks and cannot be handed that text, it is not asked, and
        *   stays offered. StructuredOutput and EndConversation are never asked, nor
        *   is a list for the loops the engine runs for itself (an agent hook's, a
-       *   compaction's). A Batch tool follows the tool it batches. ToolSearch, not
-       *   offered, is left out while no offered tool is deferred, and is there to
-       *   load one that is; it finds no hidden tool. Once sent it stays, as does,
-       *   until a compaction, the definition of a tool it loaded.
+       *   compaction's). ToolSearch, not offered, is left out while no offered
+       *   tool is deferred, and is there to load one that is; it finds no hidden
+       *   tool. Once sent it stays, as does, until a compaction, the definition of
+       *   a tool it loaded.
        * @example
        * on("tool.offer", { tool: "Agent" }, ($, e) => ({ isOffered: !e.agentId }))
        * @example

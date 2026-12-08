@@ -421,7 +421,7 @@ use one to carry out a call the model sent until that call is allowed. Best effo
   the moment it is whole. The engine tells the copy built into it by a `tool.call` that runs
   nothing: beneath `turn.step`, so ahead of `session.append` and in a fork too, and as a
   replayed call starts. Where a person's mod hooks `turn.step`, a call's input pieces
-  reach it together, once told, with empty pieces until then, and a batch call's do not reach it. It is forgotten at `tool.run`, ahead of the hooks
+  reach it together, once told, with empty pieces until then. It is forgotten at `tool.run`, ahead of the hooks
   beneath, and so is an earlier one like it. One that was refused, answered by a hook,
   dropped or rewritten away stays until the person's next prompt, and so does one
   routed to another machine. A prompt queued while a call is under way clears neither
