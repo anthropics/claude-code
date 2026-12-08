@@ -1114,13 +1114,13 @@ declare module 'claude-code' {
    * The input of `attribution.text`: one text the engine asks the model to
    * write into a commit or a pull request, at the moment it is composed.
    *
-   * Composed for the Bash description, the commit skills, a PR's body, the
-   * pre-ship mandate and the commit gate's deny: the same event at each.
+   * Composed for the Bash description, the commit skills and a PR's body: the
+   * same event at each.
    */
   export type AttributionTextInput = {
       /**
-       * Which text (`commit`, `pr`, `exemption`, `remedy`); the key a matcher
-       * narrows on.
+       * Which text (`commit`, `pr`; `exemption` and `remedy` are no longer
+       * raised); the key a matcher narrows on.
        */
       kind: AttributionTextKind;
       /**
@@ -1130,8 +1130,8 @@ declare module 'claude-code' {
   };
 
   /**
-   * Which git text `attribution.text` carries: the commit trailer, the PR
-   * footer, the mandate's or the commit gate's sentence naming the exemption.
+   * Which git text `attribution.text` carries: the commit trailer or the PR
+   * footer. `exemption` and `remedy` are no longer raised.
    */
   export type AttributionTextKind = 'commit' | 'pr' | 'exemption' | 'remedy';
 
@@ -6433,7 +6433,7 @@ declare module 'claude-code' {
       'skill.prompt': SkillPromptInput;
       /**
        * Fires when the engine composes a git text the model is to write (`kind`:
-       * `commit`, `pr`, `exemption`, `remedy`); `next(e)` resolves to `{ text }`.
+       * `commit`, `pr`); `next(e)` resolves to `{ text }`.
        *
        * Return `{ text }` with the text the model reads instead. A hook that
        * fails passes it through.
