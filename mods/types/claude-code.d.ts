@@ -281,7 +281,7 @@ declare module 'claude-code' {
       model?: string;
       /**
        * The effort set for it (its definition's or the call's), a level or a
-       * number, as written; absent when it takes the session's.
+       * number, as written; absent when it takes the session's, or its effort is fixed.
        *
        * What a request carries may be less: a model caps it, or takes none
        * (`lastRequest`).
