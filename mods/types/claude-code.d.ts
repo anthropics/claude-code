@@ -1444,11 +1444,14 @@ declare module 'claude-code' {
        * In a `Pane`, makes this Box the part that scrolls: what is stacked above
        * and below it stays put, as a header or a reply field does.
        *
-       * It takes the rows the rest leaves, so set no height on it or around it,
+       * It takes the rows the rest leaves, so set no height on it,
        * put nothing beside it, and keep the rest shorter than the pane. The wheel, the scroll keys and `$.ui.scroll`
        * move what it holds, and `ui.scroll` counts its rows alone. While it holds
        * more than shows, a row under it counts the rest. One to a tree.
        * Terminal only for now: other surfaces scroll the whole tree.
+       *
+       * Each Box around it ignores `height`, `minHeight`, `position`, `flexWrap` and
+       * its other children's percentage heights.
        *
        * @example <Box flexDirection="column"><Box overflowY="scroll">{log}</Box>
        *   <Input key="reply" onSubmit={send} /></Box>
