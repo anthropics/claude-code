@@ -18,9 +18,16 @@ import { isOrganizationsHookCall } from './organizations-hook-call'
 import { pastUsers } from './past-users'
 import { pinnedVariableRefusal } from './pinned-variable-refusal'
 import Policy, {
+  hearRows,
   isCloudVariableInUse,
   isHeldByStarter,
+  isRefusable,
+  isShown,
   policyOf,
+  refusalAt,
+  type Stop,
+  toldInPlace,
+  untilStopped,
 } from './policy'
 import { passesUnasked, SETTINGS_EVENT_REFUSAL } from './settings-events'
 import { isSkillRow } from './skill-row'
@@ -39,7 +46,7 @@ const PERSONS_PROMPTS = ['composer', 'bridge', 'sdk', 'slack-ping']
  * The built-in's hooks, seated outermost: each keeps one control an
  * organization has today out of reach of the plugins a person installs.
  *
- * Three moves: continue past the user tier (`next.to(e, "append")`), refuse
+ * Outside a stop, three moves: continue past the user tier (`next.to(e, "append")`), refuse
  * a user-tier caller or module by name, or pass. Provenance is the event's
  * pinned `provider` or `tier`, or an id policy names; policy is
  * `$.settings.read`; fail closed. Under
@@ -61,6 +68,49 @@ export function register(on: On) {
   const withheld = { names: new Set<string>(), begun: 0, judged: 0 }
   // Each raise's place among the engine's, which its `.catch` reads too.
   const places = new WeakMap<object, number>()
+  const stop: Stop = { waiting: new Set() }
+
+  on('state.set', { plugin: 'engine', key: 'plugins' }, ($, e, next) => {
+    // A copy loaded from a folder also hears this on a person's own machine, where nothing stops.
+    if (next.origin.tier === 'core' && $.plugin.name === 'cc-plugin-sec-default') {
+      hearRows(stop, e.value)
+    }
+
+    return next(e)
+  })
+
+  on('turn.step', async function* ($, e, next) {
+    return yield* stop.text === undefined ? next(e) : toldInPlace(e, stop.text)
+  }).catch(async function* ($, e, next) {
+    return yield* stop.text === undefined ? next(e) : toldInPlace(e, stop.text)
+  })
+
+  on('tool.run', { tool: /(?:)/ }, ($, e, next) =>
+    untilStopped(
+      stop,
+      () => next(e),
+      deny => ({ deny }),
+    ),
+  ).catch(($, e, next) =>
+    stop.text === undefined ? undefined : { deny: stop.text },
+  )
+
+  // A hook on ui.resolve, even one that passes, has every other mod's element tables rebuilt.
+  on('!ui.resolve', ($, e, next) => {
+    if (next.event !== 'engine.create' && isRefusable(stop, next, $.plugin.name)) {
+      return untilStopped(
+        stop,
+        () => next(e),
+        text => refusalAt(next.event, text),
+      )
+    }
+
+    return isShown(stop, next, e) ? next.to(e, 'append') : next(e)
+  }).catch(($, e, next) =>
+    stop.text !== undefined && isRefusable(stop, next, $.plugin.name)
+      ? refusalAt(next.event, stop.text)
+      : undefined,
+  )
 
   on('classic.*', ($, e, next) => next.to(e, 'append'))
 
