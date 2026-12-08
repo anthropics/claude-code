@@ -607,7 +607,7 @@ describe('pane-view', () => {
     expect(Fixtures.codesIn(tree)).toEqual([])
     expect(Fixtures.codesIn(detail).map(code => code.path)).toEqual(['f6.ts'])
     expect(Fixtures.jsonOf(detail)).not.toContain('"label":"❯ f6.ts"')
-    expect(Fixtures.jsonOf(detail)).toContain('Esc to back')
+    expect(Fixtures.jsonOf(detail)).toContain('esc to go back')
 
     expect(tree).toMatchObject({
       type: 'Box',

@@ -89,7 +89,7 @@ describe('views', () => {
     expect(drawn).toContain('+export const c = 2')
     expect(drawn).not.toContain('+const a = 2')
     expect(drawn).not.toContain('app.ts')
-    expect(drawn).toContain('\u2191/\u2193 to scroll \u00b7 Esc to back')
+    expect(drawn).toContain('\u2191/\u2193 to scroll \u00b7 esc to go back')
   })
 
   test('inline, a file edited before the session opens too', async ($, on) => {
@@ -284,7 +284,7 @@ describe('views', () => {
     expect(drawn).not.toContain('+const a = 2')
 
     expect(drawn).toContain(
-      '\u2191/\u2193 to select \u00b7 Enter to view \u00b7 Esc to close',
+      '\u2191/\u2193 to select \u00b7 enter to view \u00b7 esc to close',
     )
 
     expect(world.opened.at(-1), 'sized to its rows once listed').toEqual({

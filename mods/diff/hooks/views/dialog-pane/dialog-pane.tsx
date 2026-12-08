@@ -150,8 +150,8 @@ export function dialogPane(
   const body = message === null ? listing : [Sections.dimNote(kit, message)]
 
   const hint = isDetail
-    ? '\u2191/\u2193 to scroll \u00b7 Esc to back'
-    : '\u2191/\u2193 to select \u00b7 Enter to view \u00b7 Esc to close'
+    ? '\u2191/\u2193 to scroll \u00b7 esc to go back'
+    : '\u2191/\u2193 to select \u00b7 enter to view \u00b7 esc to close'
 
   return (
     <Box flexDirection="column">
