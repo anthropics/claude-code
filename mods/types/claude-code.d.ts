@@ -8003,8 +8003,8 @@ declare module 'claude-code' {
        * alone.
        *
        * `body` is the plain body. Delete this and it leaves as written; set this
-       * and the engine gzips it. For exact bytes, delete this and write them with
-       * your own `content-encoding` header.
+       * and the engine compresses it. For exact bytes, delete this and write them
+       * with your own `content-encoding` header.
        *
        * @example
        * next({ ...e, init: { ...e.init, compress: undefined } })
