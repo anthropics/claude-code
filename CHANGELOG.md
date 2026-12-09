@@ -1,5 +1,98 @@
 # Changelog
 
+## 2.1.341
+
+- Added `customHeadersHelper`, a setting for a command that adds HTTP headers to model requests, for gateways that need a short-lived token
+- Fixed sessions starting in auto mode when `"defaultMode": "default"` is at the top level of your managed or user settings; they now start in manual mode
+- Fixed plugins and skills from your claude.ai account not syncing when `DISABLE_TELEMETRY` or `DO_NOT_TRACK` is set, or when your editor's telemetry is off in VS Code
+- Fixed remote MCP servers asking you to sign in again after several sessions used them at once, and your answer to a server's question sometimes being lost
+- Fixed images sometimes being dropped from the conversation
+- Fixed compaction failing in conversations with many large images, and some turns that read many large files ending with "Autocompact is thrashing"
+- Fixed scheduled tasks sometimes running in several sessions at once, or not running in a background session that was restarted
+- Fixed background sessions sometimes repeating their first prompt or a tool call after a restart
+- Fixed background sessions on macOS losing their sign-in and network access after you log out of your Mac; they now restart the next time you open `claude agents`
+- Fixed auto mode denying some actions on models such as Sonnet 5.5 and Haiku 5.5; its notice about billed safety checks now waits for your answer
+- Fixed "Always allow" rules being asked for again after you accept a plan in the desktop app or an IDE
+- Fixed resumed sessions sometimes missing earlier messages in `claude -p`, and refusing edits to files that hadn't changed
+- Fixed `claude -p` printing a blank line, instead of the error, when a built-in command such as `/compact` fails
+- Fixed `/model` and `/fast` sometimes saying that fast mode is on when it isn't
+- Fixed memory growing by a gigabyte or more when Claude edits large files many times in one turn, in the desktop app, VS Code and `claude -p`
+- Fixed Claude working outside its worktree after you rewind or edit a message in the desktop app
+- Fixed Claude's `pkill` commands on macOS sometimes ending other sessions in the desktop app
+- Fixed `claude doctor`, `claude update`, `/status` and plugin installs hanging for up to 10 minutes when npm or git doesn't respond
+- Fixed freezes when you expand a very large diff, import another agent's settings with thousands of MCP servers, or change thousands of files that a `FileChanged` hook watches
+- Fixed finished subagents not getting your messages after you move a session to the background
+- Fixed the agents view forgetting your `/model`, `/effort` and `/fast` choices for new sessions after an update
+- Fixed failed Xcode, Swift and Android Gradle test runs not being marked as failed when their output was piped through another command
+- Fixed Claude Code sometimes undoing another program's edit to `settings.json`, and deleting mistyped permission rules before it could warn you about them
+- Fixed MDM and `managed-settings.json` rules, except `cleanupPeriodDays`, being ignored when server settings hold nothing valid; they can now stop startup (`sandbox.failIfUnavailable`)
+- Fixed settings in a macOS managed preferences profile being ignored when they're under a `Settings` key; a `cleanupPeriodDays` there now deletes older conversations
+- Fixed Vertex requests being refused since 2.1.340 when your credential file names your own token service; if they still are, set `CLAUDE_CODE_GOOGLE_CREDENTIAL_HOSTS` to its host in the environment
+- Fixed Bedrock requests failing in the desktop app on networks that need a proxy, when your AWS profile assumes a role
+- Fixed `claude --teleport` not accepting session links, and `/teleport` asking you to sign in again when it didn't need to
+- Fixed `/code-review` not following a repository's REVIEW.md in cloud sessions
+- Fixed cloud sessions sometimes leaving a message unanswered, ignoring Stop, or bringing back a message that a rewind had removed
+- Fixed Claude in Chrome switching to another session's browser, and saying that no browser is connected when the connection had stopped answering
+- Fixed the terminal being left unusable when `claude attach` is killed, and the keyboard staying stuck after another program exits; pressing Enter now brings it back
+- Fixed words like "down" or "escape" acting as keys in menus and questions when you type quickly or dictate
+- Fixed fullscreen mode sometimes not copying the text you selected, and not following new output after you scroll to the bottom
+- Fixed missing items in very long lists, tables inside lists showing as plain text, and Hindi, Bengali and similar text being cut at the right edge of the window
+- Remote Control: Fixed the connection ending after one refused request, and Claude starting again by itself after you press Stop all tasks
+- Remote Control: Fixed session titles changing after a reconnect, and new names not reaching VS Code or the Claude apps
+- Remote Control: Fixed phones and the web not telling you when a safeguard switched the conversation to another model
+- Windows: Fixed commands that Claude runs continuing after you quit the app, and background commands after you rewind
+- Windows: Fixed folders that you trusted in VS Code being asked about again in a terminal, and the other way round
+- Improved compaction speed: `/compact`, auto-compact and `/rewind` now write the summary directly, without a draft first
+- Improved how quickly plugins load when you have many, especially on Windows
+- Improved the agents view: while it's open, agents that have finished usually stay ready for up to 4 hours instead of one
+- Improved plan approval: if you start typing while "Yes" is selected, your words now go to Claude as feedback
+- Improved Linux and WSL: Claude Code now says why when the sandbox can't start
+- Improved cloud sessions: Claude can now tell when your network settings blocked a site, so it's less likely to try other sites
+- Improved managed settings: turning auto mode off for your organization now also applies to running sessions, soon after they next enter auto mode
+- Changed sandboxed commands to no longer read saved SSH, cloud and similar logins by default; allow one with `sandbox.filesystem.allowRead`, or all with `sandbox.credentials.preset` set to `"none"`
+- Changed for Claude Desktop admins: hiding saved logins is paused in Desktop, except with telemetry off, or on third-party providers where Claude Code's own settings turn on the sandbox
+- Changed for Claude Desktop admins: to keep access, set `sandbox.credentials.preset` to `"none"` in managed settings; without `parentSettingsBehavior: "merge"`, any setting there turns the sandbox off
+- Changed demo mode (`IS_DEMO`) and background sessions to ask for folder trust; to skip it, set `projects["<path>"].hasTrustDialogAccepted` to `true` in `~/.claude.json` (use `/` in Windows paths)
+- Changed Claude to ask before it uses a worktree of another repository, such as a submodule, that you haven't trusted
+- Changed `claude -p` to stop before continuing another account's or API key's session (rolling out). `--allow-account-switch` or `CLAUDE_CODE_DISABLE_ACCOUNT_DIALOG=1` lets it continue
+- Changed auto mode to tell Claude to stop only the programs it started, unless you ask it to stop another
+- Changed claude.ai connectors that your organization limits: tools without a setting of their own now ask before every use
+- Changed how MCP sign-in picks its local port: if your provider accepts only one port, set it with `--callback-port`
+- Changed the "You should know" plugin to show notes less often
+- Changed key hints in dialogs to lower case, such as `enter to confirm`; update any scripts that look for the old text
+- Gateway: Changed the gateway to start with a warning, instead of not starting, when a `desktop` setting is one that Claude Desktop has removed
+- Windows: Changed Bash to refuse most commands whose backslashes a `PreToolUse` hook doubled. Remove such a hook: since 2.1.340 it isn't needed, and it can make `rm` delete the wrong files
+- Windows: Changed Bash commands to ask before they write, move or delete shortcuts (`.lnk`) and system files
+- Self-hosted runner: Added `--health-host 127.0.0.1`, a `/readyz` page on the orchestrator, and metrics for refused model requests and for how sessions are released
+- Self-hosted runner: Added startup warnings for hooks that can't run and host config that can't be read
+- Self-hosted runner: Fixed sessions failing to start when Anthropic's API asked the runner to wait, when their tool lists were very long, and after some failed or leftover git fetches
+- Self-hosted runner: Fixed all sessions ending when the runner ran out of open files, and sessions left running after the runner had an internal error
+- Self-hosted runner: Fixed sessions' worktrees being deleted when the server or a proxy refused the session, and sessions picking up another conversation
+- Self-hosted runner: Fixed the runner not exiting while a program that a post-session hook started still runs, and ignoring time limits and shutdowns when a hook prints without end
+- Self-hosted runner: Changed the git commands that start a session; a `git` wrapper must allow new ones, such as `symbolic-ref`, `for-each-ref`, `version` and fetches into `refs/worktree/`
+- Self-hosted runner: Changed how sessions with very long tool lists start: a wrapper script must pass on `--session-args-file`, `--sdk-url` and `CLAUDE_CONFIG_DIR`, and start this version or newer
+- [VSCode] Fixed text in the message box being lost when a session reopens after a window reload, or when the Claude tab moves to another window
+- [VSCode] Fixed chats and session history going missing when the open folder is the top of a Windows network share
+- [VSCode] Fixed chats not starting on Amazon Bedrock when the AWS sign-in takes longer than a minute; its link and code now show while you wait
+- [VSCode] Fixed pasted text over 50,000 characters being refused: up to about 150 KB is now attached
+- [VSCode] Fixed "Something went wrong" errors when another extension or a page translator changes the chat's text
+- [VSCode] Fixed new sessions starting at Extra high effort after you moved the effort slider up to Max
+- [VSCode] Fixed `@terminal` mentions sending another terminal's output, or none
+- [VSCode] Fixed links that open Claude Code cutting off or garbling their prompt
+- [VSCode] Fixed Claude in the terminal not knowing which file is open until you click in it
+- [VSCode] Fixed Claude continuing to run after you archive an idle chat from Session history
+- [VSCode] Improved the speed of long chats, and of session history with many sessions
+- [VSCode] Changed permission prompts and questions to leave the keyboard in the message box, so you can keep typing when one appears
+- [VSCode] Changed chats to start only in folders that you trust, including your home folder
+- [Claude Code on the web] Added automatic resuming of subagents after a cloud session restarts; you can still answer their permission prompts
+- [Claude Code on the web] Fixed recurring scheduled tasks sometimes being skipped when their session couldn't start, and showing as finished while subagents were still working
+- [Claude Code on the web] Fixed the working indicator and Stop button disappearing after you set a goal with `/goal`
+- [Claude Code on the web] Improved the error when a session can't start in a self-hosted environment: it can now say that the repository couldn't be prepared or the branch or tag couldn't be found
+- [Remote Control] Added "Compare against" to a session's Changes pane at claude.ai/code, to compare its pushed commits with another GitHub branch
+- [Remote Control] Improved choosing where a new session starts at claude.ai/code: you now pick a computer first, then one of its folders
+- [Claude Tag] Added a read-only level for github.com repositories in admin settings, so Claude can read a repository from Slack but can't push or comment
+- [Code Review] Fixed placeholder names in angle brackets, such as an ID in a URL path, sometimes missing from review comments on GitHub
+
 ## 2.1.340
 
 - Added `lockedEffortLevel` to managed settings, so admins can lock the effort level for their organization
