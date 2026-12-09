@@ -1,0 +1,6 @@
+# Datos de clientes: nunca al repo (RFC, correos, teléfonos, direcciones).
+datos/
+salida/
+*.xlsx
+*.xls
+*.csv
