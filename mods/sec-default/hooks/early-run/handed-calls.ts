@@ -93,7 +93,7 @@ function linesOf(texts: readonly string[]): Lines {
 // What lies wholly before was judged as it was sent. Behind an unfinished line, no allowed call excuses a send.
 function acrossOf({ before, begun, sent }: Seam): Across {
   const head = before.replace(/\s+/g, ' ').toLowerCase()
-  const rest = sent.replace(/\s+/g, ' ').slice(0, KEPT).toLowerCase()
+  const rest = headOf(sent).toLowerCase()
   const tail = head.endsWith(' ') ? rest.trimStart() : rest
   const word = begun?.split(/[\n\r]/).at(-1)
   const forms = [
@@ -115,6 +115,19 @@ function acrossOf({ before, begun, sent }: Seam): Across {
         )
       }),
   }
+}
+
+// The first KEPT characters of a text with each run of whitespace one space. Only as much is read as gives them.
+function headOf(text: string): string {
+  let taken = KEPT
+  let head = text.slice(0, taken).replace(/\s+/g, ' ')
+
+  while (head.length < KEPT && taken < text.length) {
+    taken *= 2
+    head = text.slice(0, taken).replace(/\s+/g, ' ')
+  }
+
+  return head.slice(0, KEPT)
 }
 
 function holdsWhole(
