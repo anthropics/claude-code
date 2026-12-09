@@ -1238,6 +1238,19 @@ declare module 'claude-code' {
            */
           level: string;
       };
+      /**
+       * ID of the model in use, including any [1m] suffix. In a subagent, this is the subagent's model. Present on events such as PreToolUse, PostToolUse, PermissionRequest, Stop and SubagentStop, and on SessionStart when known.
+       */
+      model?: string;
+      /**
+       * Context window of `model`. Present on the same events as `model`, except SessionStart.
+       */
+      context_window?: {
+          /**
+           * Size of the model's context window, in tokens
+           */
+          context_window_size: number;
+      };
   };
 
   /**
