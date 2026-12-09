@@ -15735,6 +15735,11 @@ declare module 'claude-code' {
            */
           isDraft: boolean;
           /**
+           * True while the prompt is in shell mode (after `!`), where Enter runs its
+           * text as a command; absent otherwise. Read-only.
+           */
+          isShellMode?: true;
+          /**
            * True while a model turn is running. Read-only.
            */
           isWorking: boolean;
