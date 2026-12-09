@@ -15671,7 +15671,8 @@ declare module 'claude-code' {
           version: string;
           /**
            * The model of the session, or of the agent whose transcript is on
-           * screen, with its effort where the logo names one.
+           * screen, with its effort where the logo names one. Empty at start-up until
+           * the session's model is known.
            */
           model: string;
           /**
