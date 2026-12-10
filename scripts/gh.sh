@@ -35,7 +35,23 @@ case "$CMD" in
     ;;
 esac
 
+# "search issues" filters by a number of comments. "issue view" has --comments on its own.
+if [[ "$CMD" == "search issues" ]]; then
+  FLAGS_WITH_VALUES+=(--comments)
+fi
+
 shift 2
+
+check_value() {
+  if [[ "$2" == -* ]]; then
+    echo "Error: the value of $1 must not start with '-' (e.g., ./scripts/gh.sh issue list --state open --limit 20)" >&2
+    exit 1
+  fi
+  if [[ "$1" == --comments && ! "$2" =~ ^[0-9]+$ ]]; then
+    echo "Error: --comments accepts only a number (e.g., ./scripts/gh.sh search issues \"bug report\" --comments 5)" >&2
+    exit 1
+  fi
+}
 
 # Separate flags from positional arguments
 POSITIONAL=()
@@ -43,6 +59,7 @@ FLAGS=()
 skip_next=false
 for arg in "$@"; do
   if [[ "$skip_next" == true ]]; then
+    check_value "$flag" "$arg"
     FLAGS+=("$arg")
     skip_next=false
   elif [[ "$arg" == -* ]]; then
@@ -58,6 +75,9 @@ for arg in "$@"; do
       echo "Error: only --comments, --state, --limit, --label flags are allowed (e.g., ./scripts/gh.sh issue list --state open --limit 20)" >&2
       exit 1
     fi
+    if [[ "$arg" == *=* ]]; then
+      check_value "$flag" "${arg#*=}"
+    fi
     FLAGS+=("$arg")
     # If flag expects a value and isn't using = syntax, skip next arg
     if [[ "$arg" != *=* ]]; then
@@ -72,6 +92,11 @@ for arg in "$@"; do
     POSITIONAL+=("$arg")
   fi
 done
+
+if [[ "$skip_next" == true ]]; then
+  echo "Error: $flag needs a value (e.g., ./scripts/gh.sh issue list --state open --limit 20)" >&2
+  exit 1
+fi
 
 if [[ "$CMD" == "search issues" ]]; then
   QUERY="${POSITIONAL[0]:-}"
