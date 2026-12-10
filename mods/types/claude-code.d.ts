@@ -17498,8 +17498,8 @@ declare module 'claude-code' {
        */
       agentType?: string;
       /**
-       * The folder the project's settings are read from when it is not where the
-       * session stands, which a settings hook's command starts in; else absent.
+       * The folder the project's settings are read from, when a settings hook's
+       * command starts there and not where the session stands; else absent.
        */
       configRoot?: string;
       /**
