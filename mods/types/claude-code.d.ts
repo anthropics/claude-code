@@ -1460,7 +1460,8 @@ declare module 'claude-code' {
        * It takes the rows the rest leaves, so set no height on it,
        * put nothing beside it, and keep the rest shorter than the pane. The wheel, the scroll keys and `$.ui.scroll`
        * move what it holds, and `ui.scroll` counts its rows alone. While it holds
-       * more than shows, a row under it counts the rest. One to a tree.
+       * more than shows, a row under it counts the rest, and a scrollbar shows on
+       * hover in its right padding, if it has any. One to a tree.
        * Terminal only for now: other surfaces scroll the whole tree.
        *
        * Each Box around it ignores `height`, `minHeight`, `position`, `flexWrap` and
