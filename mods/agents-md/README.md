@@ -137,22 +137,19 @@ names a loader fact a plugin cannot reach through the events it has today.
    among the recently read files (the plugin attaches it again at the next
    `Read` under that directory instead), and a change to it mid-session is
    not re-announced.
-3. `/cd` carries the new tree's `CLAUDE.md` in its own notice; the plugin's
-   files for the new tree arrive in the same next request through the
-   engine's instructions announcement instead.
-4. Paths compare by spelling; the engine resolves a symlinked alias of the
+3. Paths compare by spelling; the engine resolves a symlinked alias of the
    working directory before deciding a file is inside it.
-5. `--add-dir` directories contribute no `AGENTS.md`, where the engine can
+4. `--add-dir` directories contribute no `AGENTS.md`, where the engine can
    load their `CLAUDE.md`.
-6. `/memory` and the `#` shortcut do not know `AGENTS.md` files, and the
+5. `/memory` and the `#` shortcut do not know `AGENTS.md` files, and the
    engine's own initial-load row does not count them (this plugin's
    `agents_md_load` row does).
-7. An `@` import outside the working directory inside an `AGENTS.md` is
+6. An `@` import outside the working directory inside an `AGENTS.md` is
    honoured only once the approval the engine asks for a `CLAUDE.md`'s
    external imports has been given (without it the import is left out, as a
    `CLAUDE.md`'s is); the approval dialog itself is raised for `CLAUDE.md`
    imports alone.
-8. A subagent that is not a fork gets a nested `AGENTS.md` at its own first
+7. A subagent that is not a fork gets a nested `AGENTS.md` at its own first
    `Read` under that directory even when its parent's loop was already given
    it; the engine does not hand such a subagent the nested `CLAUDE.md` again.
    A fork matches the engine on both sides.
