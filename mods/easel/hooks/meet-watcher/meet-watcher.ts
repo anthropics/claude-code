@@ -5,8 +5,8 @@ import Usage from '../core/usage'
 import type Shell from '../shell'
 
 /**
- * Meets whoever came to watch: offers the chart tool and tells telemetry of
- * a changed setting.
+ * Meets whoever came to watch, or is expected to: offers the chart tool and
+ * tells telemetry of a changed setting.
  *
  * @param $ the host's interface
  * @param changedSetting what the user changed about unasked charts, if anything

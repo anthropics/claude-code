@@ -25,7 +25,9 @@ import { withNewestChart } from './with-newest-chart'
  * this file.
  *
  * Each has a name that nothing else declares. A terminal that starts on earlier
- * turns waits for the tool, or the host tells the model that it was removed.
+ * turns waits for the tool, or the host tells the model that it was removed. So
+ * that the first request has it, a session that an app is expected to join
+ * waits too.
  * The clock of a chart call is stored with its result, for later redraws.
  *
  * @param on registers a hook with the host
@@ -54,13 +56,14 @@ export function register(
     options.autoCharts !== false &&
     host.isRegulated?.() !== true &&
     !skippedServers.some(server => tool.startsWith(`mcp__${server}__`))
+  const isAppExpected = (): boolean => host.isAppExpected?.() === true
   const isNoted = (): boolean => host.chartNote?.isOn() === true
   const isSkipping = skippedServers.some(server => server !== '')
   const changedSetting =
     options.autoCharts === false ? 'off' : isSkipping && 'skips_servers'
 
   on('session.start', async ($, e, next) => {
-    if (!isSeenOn(await $.session.surfaces())) {
+    if (!isAppExpected() && !isSeenOn(await $.session.surfaces())) {
       return next(e)
     }
 
@@ -69,10 +72,13 @@ export function register(
     const hasTurns =
       e.isInteractive && (await $.session.turns().catch(() => 0)) > 0
 
-    if (hasTurns) {
+    if (isAppExpected() || hasTurns) {
+      const waitMs = isAppExpected()
+        ? Limits.EXPECTED_APP_WAIT_MS
+        : Limits.OFFER_WAIT_MS
       await Promise.race([
         offered,
-        $.clock.sleep(Limits.OFFER_WAIT_MS, { signal: next.signal }),
+        $.clock.sleep(waitMs, { signal: next.signal }),
       ]).catch(() => undefined)
     }
 
@@ -80,7 +86,10 @@ export function register(
   })
 
   on('session.attach', ($, e, next) => {
-    void meetWatcher($, changedSetting)
+    // A second offer made before the first is listed dials the tool's server anew.
+    if (!isAppExpected()) {
+      void meetWatcher($, changedSetting)
+    }
 
     return next(e)
   })

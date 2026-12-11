@@ -10,6 +10,12 @@ export type Host = {
   isReaderOn?: () => boolean
 
   /**
+   * Whether an app is expected to join the session, so that the tool is
+   * offered from the start.
+   */
+  isAppExpected?: () => boolean
+
+  /**
    * Whether a chart call waits for the answers of its own batch.
    */
   isBatchAwaited?: () => boolean
