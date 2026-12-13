@@ -3808,6 +3808,8 @@ declare module 'claude-code' {
            *   as it stands: this call never dials, switches or drops one no hook
            *   holds. A key not yet in the session, when another server is listed
            *   under the same name, answers `failed`.
+           *   A key whose server waits on sign-in answers with the claude.ai
+           *   connector at the same URL, if that is the only one and is connected.
            *   Under `allowManagedHooksOnly` a `user`-tier plugin loads no hooks: its
            *   gate is absent, yet its server connects. Ship it as managed.
            * @param server the server's key in this plugin's manifest, or its name
