@@ -6103,6 +6103,9 @@ declare module 'claude-code' {
        * @remarks A toast on show when the plugin loads, or when the answer is
        *   dropped, is left there; one in the queue, or sent back to it by another
        *   toast, is asked about before it shows.
+       * @remarks In the terminal it also fires before the engine generates a prompt
+       *   suggestion (kind `suggestion`), maybe ahead of `turn.complete`. That
+       *   answer is not kept, and declining saves the model request.
        * @example
        * on("ui.offer", { kind: "upsell" }, () => ({ isShown: false }))
        */
@@ -22828,19 +22831,22 @@ declare module 'claude-code' {
   };
 
   /**
-   * The input of `ui.offer`: one upsell or hint of Claude Code's own, before it
-   * shows. Every field is pinned: a rewrite is refused.
+   * The input of `ui.offer`: one upsell, hint or suggestion of Claude Code's
+   * own, before it shows. Every field is pinned: a rewrite is refused.
    */
   export type UiOfferInput = {
       /**
        * `upsell` suggests a feature or a model to try; `hint` names a key or a
        * command, or says that the person's issue closed (`closed-issue-notice`).
+       *
+       * `suggestion` is the guess at the person's next prompt, not yet generated.
        */
-      kind: 'upsell' | 'hint';
+      kind: 'upsell' | 'hint' | 'suggestion';
       /**
-       * Where it would show: `toast`, the notification line by the prompt.
+       * Where it would show: `toast`, the notification line by the prompt, or
+       * `prompt`, the empty prompt box.
        */
-      place: 'toast';
+      place: 'toast' | 'prompt';
       /**
        * Names the offer (`stash-hint`), the same each time it is made; the key a
        * matcher narrows on. Its words and links are not passed.
