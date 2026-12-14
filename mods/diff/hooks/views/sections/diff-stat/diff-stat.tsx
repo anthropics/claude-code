@@ -6,7 +6,7 @@ import type { RenderElement } from 'claude-code'
 import type { Kit } from '../../kit'
 
 /**
- * `+N -M` in the diff's word colours, a side left out at zero and nothing
+ * `+N -M` in the success and error colours, a side left out at zero and nothing
  * at all at 0/0 (design-system DiffStat).
  *
  * @param kit the drawing's kit; its elements draw the counts
@@ -24,9 +24,9 @@ export function diffStat(
 
   return (
     <Text>
-      {added > 0 ? <Text color="diffAddedWord">{`+${added}`}</Text> : ''}
+      {added > 0 ? <Text color="success">{`+${added}`}</Text> : ''}
       {hasBoth ? ' ' : ''}
-      {removed > 0 ? <Text color="diffRemovedWord">{`-${removed}`}</Text> : ''}
+      {removed > 0 ? <Text color="error">{`-${removed}`}</Text> : ''}
     </Text>
   )
 }
