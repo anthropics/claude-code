@@ -63,9 +63,78 @@ describe('fetch-hunks', () => {
     rowOf(name.repeat(Limits.MAX_PATHSPEC_CHARS / 2)),
   )
 
+  describe('under a lead that turns a driver off', () => {
+    const ROWS = [rowOf('secret.txt'), rowOf('open.txt')]
+
+    const gitWith = (attributes: Git.RunResult) =>
+      gitOf((asked, nth) => (nth === 1 ? attributes : Fixtures.hunksReadOf(asked)))
+
+    const withLead = async (run: Git.GitRun) => {
+      const lead = async () => ['-c', 'filter.stored.clean=']
+
+      Git.INSTALLED_WORK_TREE_READ_LEADS.add(lead)
+
+      try {
+        return await Git.fetchHunks(
+          run,
+          dataOf(ROWS),
+          ROWS,
+          Fixtures.FETCH_REPOSITORY,
+        )
+      } finally {
+        Git.INSTALLED_WORK_TREE_READ_LEADS.delete(lead)
+      }
+    }
+
+    test("a file under it isn't named to the diff, and reads as empty", async () => {
+      const git = gitWith({
+        exitCode: 0,
+        stdout: 'secret.txt\0filter\0stored\0open.txt\0filter\0unspecified\0',
+        stderr: '',
+      })
+
+      const read = await withLead(git.run)
+
+      expect(git.asks[1]).toEqual(['open.txt'])
+      expect(read.get('secret.txt')).toEqual(Git.EMPTY_FILE_HUNKS)
+    })
+
+    test('a failed diff leaves the other row unread, and that file empty', async () => {
+      const git = gitOf((_, nth) =>
+        nth % 2 === 1
+          ? {
+              exitCode: 0,
+              stdout: nth === 1 ? 'secret.txt\0filter\0stored\0' : '',
+              stderr: '',
+            }
+          : { exitCode: 1, stdout: '', stderr: '' },
+      )
+
+      const read = await withLead(git.run)
+
+      expect(read.get('secret.txt')).toEqual(Git.EMPTY_FILE_HUNKS)
+      expect(read.get('open.txt')).toBeNull()
+    })
+
+    test('every row is unread where git cannot say which files are under it', async () => {
+      const git = gitWith({ exitCode: 1, stdout: '', stderr: '' })
+
+      const read = await withLead(git.run)
+
+      expect(git.asks.length).toBe(1)
+      expect(read.get('secret.txt')).toBeNull()
+      expect(read.get('open.txt')).toBeNull()
+    })
+  })
+
   test('fifty files are read by one child', async () => {
     const git = gitOf()
-    const read = await Git.fetchHunks(git.run, dataOf(FIFTY), FIFTY)
+    const read = await Git.fetchHunks(
+      git.run,
+      dataOf(FIFTY),
+      FIFTY,
+      Fixtures.FETCH_REPOSITORY,
+    )
 
     expect(git.asks).toEqual([FIFTY.map(file => file.path)])
     expect(read.size).toBe(Limits.MAX_FILES)
@@ -80,7 +149,12 @@ describe('fetch-hunks', () => {
   test('the child keeps every pin of the read of one file', async () => {
     const git = gitOf()
 
-    await Git.fetchHunks(git.run, dataOf(FIFTY), FIFTY.slice(0, 1))
+    await Git.fetchHunks(
+      git.run,
+      dataOf(FIFTY),
+      FIFTY.slice(0, 1),
+      Fixtures.FETCH_REPOSITORY,
+    )
 
     expect(git.argvs[0]?.slice(0, -1)).toEqual([
       '--literal-pathspecs',
@@ -121,6 +195,7 @@ describe('fetch-hunks', () => {
         stalePaths: ['edited-since.ts'],
       }),
       files,
+      Fixtures.FETCH_REPOSITORY,
     )
 
     expect(git.argvs[0]?.slice(-3)).toEqual(['--cached', '--', 'staged.ts'])
@@ -138,7 +213,12 @@ describe('fetch-hunks', () => {
       rowOf('new.ts', { isUntracked: true }),
     ]
 
-    const read = await Git.fetchHunks(git.run, dataOf(files), files)
+    const read = await Git.fetchHunks(
+      git.run,
+      dataOf(files),
+      files,
+      Fixtures.FETCH_REPOSITORY,
+    )
 
     expect(git.asks).toEqual([['app.ts']])
 
@@ -155,7 +235,12 @@ describe('fetch-hunks', () => {
     const git = gitOf()
     const files = [rowOf('new.ts', { isUntracked: true })]
 
-    await Git.fetchHunks(git.run, dataOf(files), files)
+    await Git.fetchHunks(
+      git.run,
+      dataOf(files),
+      files,
+      Fixtures.FETCH_REPOSITORY,
+    )
 
     expect(git.asks).toEqual([])
   })
@@ -163,7 +248,12 @@ describe('fetch-hunks', () => {
   test('every file but the last gains the closing line', async () => {
     const git = gitOf()
     const files = [rowOf('a.ts'), rowOf('b.ts')]
-    const read = await Git.fetchHunks(git.run, dataOf(files), files)
+    const read = await Git.fetchHunks(
+      git.run,
+      dataOf(files),
+      files,
+      Fixtures.FETCH_REPOSITORY,
+    )
 
     expect(linesOf(read.get('a.ts'))).toEqual([' one', '+in a.ts', ' '])
     expect(linesOf(read.get('b.ts'))).toEqual([' one', '+in b.ts'])
@@ -171,7 +261,12 @@ describe('fetch-hunks', () => {
 
   test('paths past the budget are asked of a second child', async () => {
     const git = gitOf()
-    const read = await Git.fetchHunks(git.run, dataOf(LONG), LONG)
+    const read = await Git.fetchHunks(
+      git.run,
+      dataOf(LONG),
+      LONG,
+      Fixtures.FETCH_REPOSITORY,
+    )
     const paths = LONG.map(file => file.path)
 
     expect(git.asks).toEqual([paths.slice(0, 2), paths.slice(2)])
@@ -185,7 +280,12 @@ describe('fetch-hunks', () => {
     const git = gitOf()
     const files = [rowOf('d'.repeat(Limits.MAX_PATHSPEC_CHARS + 1)), rowOf('e')]
 
-    await Git.fetchHunks(git.run, dataOf(files), files)
+    await Git.fetchHunks(
+      git.run,
+      dataOf(files),
+      files,
+      Fixtures.FETCH_REPOSITORY,
+    )
 
     expect(git.asks.map(asked => asked.length)).toEqual([1, 1])
   })
@@ -208,7 +308,12 @@ describe('fetch-hunks', () => {
         : Fixtures.hunksReadOf(asked)
     })
 
-    const read = await Git.fetchHunks(git.run, dataOf(files), files)
+    const read = await Git.fetchHunks(
+      git.run,
+      dataOf(files),
+      files,
+      Fixtures.FETCH_REPOSITORY,
+    )
 
     expect(git.asks, 'the second list starts where the first stopped').toEqual([
       ['a.ts', 'big.ts', 'c.ts', 'd.ts'],
@@ -223,7 +328,12 @@ describe('fetch-hunks', () => {
 
   test('a child that fails leaves every file unread', async () => {
     const git = gitOf(() => Fixtures.GIT_TIMED_OUT)
-    const read = await Git.fetchHunks(git.run, dataOf(FIFTY), FIFTY)
+    const read = await Git.fetchHunks(
+      git.run,
+      dataOf(FIFTY),
+      FIFTY,
+      Fixtures.FETCH_REPOSITORY,
+    )
 
     expect(git.asks).toHaveLength(1)
     expect([...read.values()].every(body => body === null)).toBe(true)
@@ -237,7 +347,12 @@ describe('fetch-hunks', () => {
       return isFirst ? Fixtures.hunksReadOf(asked) : Fixtures.UNSCRIPTED
     })
 
-    const read = await Git.fetchHunks(git.run, dataOf(LONG), LONG)
+    const read = await Git.fetchHunks(
+      git.run,
+      dataOf(LONG),
+      LONG,
+      Fixtures.FETCH_REPOSITORY,
+    )
     const [first, second, third] = LONG.map(file => read.get(file.path))
 
     expect(git.asks).toHaveLength(2)
@@ -254,7 +369,12 @@ describe('fetch-hunks', () => {
     })
 
     const files = [...LONG, rowOf('z.ts')]
-    const read = await Git.fetchHunks(git.run, dataOf(files), files)
+    const read = await Git.fetchHunks(
+      git.run,
+      dataOf(files),
+      files,
+      Fixtures.FETCH_REPOSITORY,
+    )
     const [, , third] = LONG.map(file => file.path)
 
     expect(git.asks[1]).toEqual([third, 'z.ts'])
@@ -273,7 +393,12 @@ describe('fetch-hunks', () => {
     )
 
     const files = [rowOf('a.ts'), rowOf('b.ts')]
-    const read = await Git.fetchHunks(git.run, dataOf(files), files)
+    const read = await Git.fetchHunks(
+      git.run,
+      dataOf(files),
+      files,
+      Fixtures.FETCH_REPOSITORY,
+    )
 
     expect(git.asks, 'asked once, never again').toHaveLength(1)
 

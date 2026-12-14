@@ -2,6 +2,7 @@ import Limits from '../../limits'
 import Argv from '../argv'
 import Parse from '../parse'
 import type Types from '../types'
+import { realChangesFirst } from './real-changes-first'
 
 /**
  * The rows and totals of `git diff <base>`, or only the totals past
@@ -49,10 +50,19 @@ export async function statsOf(
   if (Parse.isWholeAnswer(numstat)) {
     cutBases?.delete(base)
 
-    const read = Parse.parseNumstat(numstat.stdout, Limits.MAX_FILES)
-    const isPastDetails = read.stats.filesCount > Limits.MAX_FILES_FOR_DETAILS
+    const read = Parse.parseNumstat(
+      numstat.stdout,
+      Limits.MAX_FILES_FOR_DETAILS + 1,
+    )
 
-    return isPastDetails ? { stats: read.stats, files: [] } : read
+    if (read.stats.filesCount > Limits.MAX_FILES_FOR_DETAILS) {
+      return { stats: read.stats, files: [] }
+    }
+
+    return {
+      stats: read.stats,
+      files: await realChangesFirst(context, read.files),
+    }
   }
 
   if (numstat.exitCode !== 0) {

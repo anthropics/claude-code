@@ -712,7 +712,9 @@ describe('fetch-diff', () => {
     const isListed = data !== null && row !== undefined
 
     const body = isListed
-      ? (await Git.fetchHunks(deps.run, data, [row])).get(row.path)
+      ? (
+          await Git.fetchHunks(deps.run, data, [row], Fixtures.FETCH_REPOSITORY)
+        ).get(row.path)
       : null
 
     expect(data?.files.map(f => [f.path, f.renamedFrom])).toEqual([

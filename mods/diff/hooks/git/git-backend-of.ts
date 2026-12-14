@@ -9,6 +9,7 @@ import { GIT_BASE_MODES } from './git-base-modes'
 import { GIT_WORDS } from './git-words'
 import Probes from './probes'
 import type Types from './types'
+import { workTreeReadLeadOf } from './work-tree-read-lead-of.js'
 
 /**
  * The git backend over the session's directory: the repository read with
@@ -28,8 +29,19 @@ export async function gitBackendOf(
     (pinned: Types.Repository | null): Types.GitRun =>
     async argv => {
       try {
+        const lead = pinned ? await workTreeReadLeadOf(pinned, argv) : []
+
+        if (lead === null) {
+          return FAILED_RUN
+        }
+
         return await host.run(
-          ['git', ...(pinned ? Argv.pinnedLeadOf(pinned) : []), ...argv],
+          [
+            'git',
+            ...(pinned ? Argv.pinnedLeadOf(pinned) : []),
+            ...lead,
+            ...argv,
+          ],
           {
             timeoutMs: Limits.GIT_TIMEOUT_MS,
             env: Argv.GIT_CHILD_ENV,
@@ -72,7 +84,7 @@ export async function gitBackendOf(
 
       return fetchDiff(depsOf(await baseline), mode)
     },
-    fetchHunks: (data, files) => fetchHunks(run, data, files),
+    fetchHunks: (data, files) => fetchHunks(run, data, files, repository),
     headKeyOf: () =>
       Probes.headKeyOf(
         { ...depsOf(null), readFile: host.readFile },

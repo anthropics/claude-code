@@ -6527,6 +6527,7 @@ declare module 'claude-code' {
        * Core gives a reason past 500 files and cuts a patch at 400 lines. Outside
        * the session's own trusted checkout it gives one under the sandbox, in a
        * linked worktree, and where a repository's settings could run a program.
+       * In that checkout, it gives one when it can't switch off its filter drivers.
        * It gives one to a caller a managed rule keeps from running `git diff`,
        * and leaves out a file the caller couldn't find through `$.fs.list`.
        *

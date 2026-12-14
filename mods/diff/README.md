@@ -95,12 +95,20 @@ or the first edit a pane has room to open on first needs the repository (an
 answer of no repository is kept too, until `/clear` or `/resume` forgets
 it); and the working tree is read only by a fetch for an open pane after an
 edit that landed or a shell command that ran, or by the fetch before a pane
-opens. Two reads have no counterpart in the built-in: a `git status` at a
-pane's first fetch, which stands in for the change time the built-in dates a
-moved file by, and the fetches an open nobody asked for repeats after its
-first fetch did not open the pane: one after a later edit or shell command
-that lands (several during a wait count as one), and one more when one
-landed during a fetch.
+opens. In the bundled build, where the sandbox is on, asked for in any settings tier or ran this session, in scrub mode, where the cloud, a runner other than the self-hosted runner, or Remote Control started the session, where Desktop withholds the folder's settings, or where a settings file in any tier can't be read,
+every git command that may read the working tree first switches off
+the filter drivers named in the repository's own config,
+and does not run when that config cannot be read in full, has an `includeIf`
+other than `gitdir:` or `gitdir/i:`, names a git-lfs extension, or names a
+driver that cannot be switched off. A file under a driver it switches off
+shows `No diff content`, since its hunks would show the file's plain text
+against the form git stores. A kill switch in the bundled build turns
+this protection off, and git then runs the repository's filter drivers. Two
+reads have no counterpart in the built-in: a `git status` at a pane's first
+fetch, which stands in for the change time the built-in dates a moved file by,
+and the fetches an open nobody asked for repeats after its first fetch did not
+open the pane: one after a later edit or shell command that lands (several
+during a wait count as one), and one more when one landed during a fetch.
 
 In a repository with commits, a fetch usually reads the whole tree twice:
 one `git diff --numstat`, whose rows also give the totals, and one

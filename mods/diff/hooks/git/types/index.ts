@@ -24,5 +24,6 @@ export * from './stamp'
 export * from './stamp-probe'
 export type * from './untracked-scope.js'
 export * from './walk-entry'
+export type * from './work-tree-read-lead'
 
 export * as default from '.'
