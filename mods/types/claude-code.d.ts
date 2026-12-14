@@ -1726,6 +1726,14 @@ declare module 'claude-code' {
   };
 
   /**
+   * Those of the arguments `tool` and `tool_use_id` that can't stand beside the
+   * string that Claude Code puts under the same name.
+   */
+  type CancellingArgument<Arguments, Name extends string> = keyof {
+      [K in keyof Arguments as K extends 'tool' ? [Arguments[K], Name] extends [string | undefined, Arguments[K]] ? never : K : K extends 'tool_use_id' ? [Arguments[K] & string] extends [never] ? K : never : never]: K;
+  };
+
+  /**
    * The argument of `$.ui.cancelNotify`.
    */
   type CancelNotifyArgs = {
@@ -8945,11 +8953,15 @@ declare module 'claude-code' {
    * The MCP branch of a `tool.call` hook's `e` (and of `$.tool.call`'s input):
    * one variant per declared tool, else the loose McpToolCallInputFallback.
    *
+   * An argument named `tool` that can't hold the tool's name, such as one of a
+   * few words or a list, is left out of its variant, and so is a `tool_use_id`
+   * that is a number or a boolean: the two types would cancel each other.
+   *
    * `$.mcp.call(server, tool, args)` takes none of these: its parameters are
    * positional, the server and tool by name, then the arguments object.
    */
   export type McpToolCallInput = [keyof McpToolInputs] extends [never] ? McpToolCallInputFallback : {
-      [N in keyof McpToolInputs & string]: ToolInputOf<N, McpToolInputs[N] & Record<string, unknown>>;
+      [N in keyof McpToolInputs & string]: ToolInputOf<N, ([CancellingArgument<McpToolInputs[N], N>] extends [never] ? McpToolInputs[N] : Without<McpToolInputs[N], CancellingArgument<McpToolInputs[N], N>>) & Record<string, unknown>>;
   }[keyof McpToolInputs & string];
 
   /**
@@ -24078,6 +24090,11 @@ declare module 'claude-code' {
        * they were when the call was made. A hook's to replace.
        */
       base64: string;
+  };
+
+  /** `Omit` that keeps the named arguments of a type with an index signature. */
+  type Without<Arguments, Key> = {
+      [K in keyof Arguments as K extends Key ? never : K]: Arguments[K];
   };
 
   type WorktreeCreateHookInput = BaseHookInput & {
