@@ -362,8 +362,8 @@ declare module 'claude-code' {
   export type AgentLimits = {
       /**
        * How many agents may run at once (`CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS`,
-       * by default 64, 32 in some hosted sessions, or 16 with 4 GiB of memory
-       * or less): the bound one plugin's `$.agent.spawn` runs meet.
+       * by default 64, or 32 in some hosted sessions or with 4 GiB of memory or
+       * less): the bound one plugin's `$.agent.spawn` runs meet.
        *
        * The model's own spawns may have a different limit.
        */
