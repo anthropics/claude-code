@@ -23651,6 +23651,17 @@ declare module 'claude-code' {
        */
       source?: 'user' | 'sdk' | 'system' | 'loop_wakeup' | 'schedule_wakeup' | 'poll_event';
       session_title?: string;
+      /**
+       * The images and documents sent with the prompt. Absent when there are none. Files that the prompt names by path are not listed.
+       */
+      attachments?: {
+          type: 'image' | 'document';
+          media_type?: string;
+          /**
+           * A saved copy of the image. Absent for documents, and for an image that Claude Code could not save.
+           */
+          file_path?: string;
+      }[];
   };
 
   /**
