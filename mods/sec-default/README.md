@@ -325,11 +325,11 @@ prompt below, and may still tighten one:
   ask, a rule for the whole tool is not kept; a narrower rule the person saves
   is theirs and settles nothing while the hook asks.
 - One setting the engine names is the read block's
-  (`permissions.blockReadsOutsideWorkingDirectories`), for the two asks the
-  block keeps for the person: about a shell command that reads outside the
-  working directories, and, while the block is on, about a command the model
-  wants run outside the sandbox, which is what holds its reads in. The file
-  tools refuse such a read outright, and a deny holds as it is.
+  (`permissions.blockReadsOutsideWorkingDirectories`), for the block's two
+  asks: about a shell command that reads outside the working directories, and,
+  while the block is on, about a command the model wants run outside the
+  sandbox, which is what holds its reads in. The file tools refuse such a read
+  outright, and a deny holds as it is.
 - An organization's plugin (prepend or append) or a built-in that allows
   over a deny rule takes part in both runs, so its answer stands (a prepended
   one that loosens is what brings the second run about, so its hooks run
