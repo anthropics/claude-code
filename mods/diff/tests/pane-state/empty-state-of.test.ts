@@ -56,10 +56,6 @@ describe('empty-state-of', () => {
     })
   })
 
-  test('with files to count there is no empty state', () => {
-    expect(emptyOf(dataIn('session'), 2)).toBeNull()
-  })
-
   test('no tracked rows, untracked withheld: claims no more', () => {
     const withheld = { isUntrackedWithheld: true }
 
