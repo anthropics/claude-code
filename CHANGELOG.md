@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.1.350
+
+- Bug fixes and reliability improvements
+
 ## 2.1.349
 
 - Added subscribing to events from MCP servers (opt-in beta on Pro, Max and Ultra). See https://code.claude.com/docs/en/mcp, and share feedback at https://github.com/anthropics/claude-code/issues
