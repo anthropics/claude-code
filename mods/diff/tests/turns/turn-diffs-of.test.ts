@@ -113,6 +113,25 @@ describe('turn-diffs-of', () => {
     ).toEqual([])
   })
 
+  test('a created file has the lines git counts', () => {
+    const [turn] = Turns.turnDiffsOf([
+      Fixtures.promptOf('write them'),
+      Fixtures.editsOf(
+        { filePath: '/r/ended.ts', type: 'create', content: 'a\nb\n' },
+        { filePath: '/r/blank.ts', type: 'create', content: 'a\n\n' },
+        { filePath: '/r/empty.ts', type: 'create', content: '' },
+      ),
+    ])
+
+    expect(
+      turn?.files.map(file => [file.added, file.hunks.map(hunk => hunk.lines)]),
+    ).toEqual([
+      [2, [['+a', '+b']]],
+      [2, [['+a', '+']]],
+      [0, []],
+    ])
+  })
+
   test('a big created file is cut at the line cap and says so', () => {
     const [turn] = Turns.turnDiffsOf([
       Fixtures.promptOf('write it'),
