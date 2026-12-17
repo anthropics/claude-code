@@ -5243,7 +5243,9 @@ declare module 'claude-code' {
            *
            * The sources (SettingsSource) rise in precedence from `user` to
            * `policy`; with no hook the object is the engine's merge: a scalar
-           * from the last source that has it, lists joined, objects merged.
+           * from the last source that has it, lists joined, objects merged. The
+           * merge leaves out a setting from a source that may not set it, and some
+           * settings that restrict Claude take the strictest source's value.
            * In a background session whose folder is not trusted yet, the merge
            * and every other read leave out the folder's files, and the engine
            * raises none of its own.
