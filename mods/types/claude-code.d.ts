@@ -2286,8 +2286,9 @@ declare module 'claude-code' {
        * Whether the viewer asked for less motion; false where the surface does
        * not report it. A change calls the function once more.
        *
-       * The terminal's reduce-motion setting; on Desktop the app's motion or
-       * animation setting, or the system's preference. Timers run on.
+       * The terminal's reduce-motion setting or, where it's unset, a Mac's own;
+       * on Desktop the app's motion or animation setting, or the system's
+       * preference. Timers run on.
        *
        * @example
        * const frame = surface.isMotionReduced ? STILL_FRAME : frames[tick]
@@ -8707,8 +8708,8 @@ declare module 'claude-code' {
        */
       key?: string;
       /**
-       * The markdown drawn, as an assistant reply would write it; a `<context>`
-       * block, hidden in a reply's own text, is drawn here as written.
+       * The markdown drawn, as an assistant reply would write it; a tag that is
+       * hidden in a reply's own text is drawn here as written.
        *
        * Of any length (one drawing draws 100000 characters in all), tab and
        * newline its only control characters; a link not `https:`, `http:` or
@@ -15285,8 +15286,8 @@ declare module 'claude-code' {
        */
       AssistantMessage: {
           /**
-           * The block's text, markdown, as the surface's transcript will draw it:
-           * what it hides of a reply (the terminal's, a `<context>` block) is gone.
+           * The block's markdown text, without anything the surface's transcript
+           * hides.
            */
           text: string;
           /**
