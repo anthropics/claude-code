@@ -20062,8 +20062,10 @@ declare module 'claude-code' {
    * Its token names are the design system's, and a wrong one paints nothing. A palette kept in a constant is annotated with this type, or its
    * `v` and its colors widen and no longer fit.
    *
-   * The engine holds `colors` only to bounded JSON data with no key `__proto__`,
-   * `constructor` or `prototype` and no named key on a list, so a surface judges what
+   * The engine holds `colors` to bounded JSON data with no key `__proto__`,
+   * `constructor` or `prototype` and no named key on a list. A key this type does not
+   * declare may be dropped or passed on, and a value of another type may arrive as it is or
+   * as `null`. So a surface judges what
    * it reads, and so does a `theme.set` hook over another mod's call. A surface refuses
    * a whole palette whose text contrast is too low, and `isDrawn` stays true.
    */
@@ -20423,7 +20425,7 @@ declare module 'claude-code' {
       overrideColorScheme?: 'light' | 'dark';
       /**
        * Every surface, word and line of the app, in each mode, by the design system's
-       * token names. The engine doesn't read it, so a wrong name paints nothing and says
+       * token names. The engine checks no name, so a wrong one paints nothing and says
        * nothing.
        */
       colors?: ThemeColors;
