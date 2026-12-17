@@ -3789,19 +3789,26 @@ declare module 'claude-code' {
            * plugin's call, seen by the hooks above it, is the grant. Positional, not
            * the `{ tool: "mcp__server__tool", ... }` shape a `tool.call` hook sees.
            *
+           * @remarks With `{ asApp: true }` it also reaches a tool that its server keeps
+           *   from the model for an app (`_meta.ui.visibility: ["app"]`), so leave that
+           *   off for a name that the model chose. `$.tool.list` and `$.tool.call` don't
+           *   have such a tool, and `$.tool.check` says `deny`. A host may withhold it
+           *   from the session, as for a connector that the host relays.
            * @param server the server's name as /mcp lists it (`claude.ai Gmail`;
            *   the tool-name spelling `claude_ai_Gmail` is accepted too)
            * @param tool the tool's name on that server (`create_draft`)
            * @param args the tool's arguments; none when absent
-           * @returns the tool's result as MCP returns it: `content` blocks and
-           *          `isError`
+           * @returns the tool's result (McpToolResult), a long one whole unless it has
+           *          media, files or an editor's diagnostics
            * @example
            * const { content } = await $.mcp.call("claude.ai Gmail", "create_draft", {
            *   to: "team@example.com",
            *   subject: "Release notes",
            * })
            */
-          call: (server: string, tool: string, args?: Record<string, unknown>) => Promise<McpToolResult>;
+          call: (server: string, tool: string, args?: Record<string, unknown>, options?: {
+              asApp?: boolean;
+          }) => Promise<McpToolResult>;
           /**
            * Connects an MCP server if the session has not already: one this
            * plugin's own manifest lists, by its key, or any server /mcp lists.
@@ -9051,12 +9058,19 @@ declare module 'claude-code' {
   export type McpToolName = `mcp__${string}__${string}`;
 
   /**
-   * An MCP tools/call result as the SDK returns it, plain data.
+   * An MCP tools/call result, plain data.
+   *
+   * Where a hook may redact it, it is the model's copy: no optional field, and a
+   * long one saved to a file. That is a hook on `mcp.call`, on a result's
+   * `session.append` or PostToolUse, or one that hears the tool's call. So it is
+   * for an error and while mods load, and may be in a cloud session.
+   * An optional field over a million characters may be left out.
    */
   export type McpToolResult = {
       /**
        * The result's content blocks, in order (text, image, resource,
-       * resource_link, ...).
+       * resource_link, ...). A structured result's JSON is the last block, in place
+       * of the server's text blocks.
        */
       content: McpContentBlock[];
       /**
@@ -9068,6 +9082,15 @@ declare module 'claude-code' {
        * The server's structured result, when its tool declares an output schema.
        */
       structuredContent?: unknown;
+      /**
+       * Beside a structured result, the blocks that the server sent with it, without
+       * their bytes.
+       */
+      serverContent?: McpContentBlock[];
+      /**
+       * The result's `_meta`, less the keys addressed to Claude Code (`anthropic/`, `claude/`, ...).
+       */
+      _meta?: Record<string, unknown>;
   };
 
   /**
@@ -10288,12 +10311,13 @@ declare module 'claude-code' {
        */
       'audio.speak': SpeakRequest;
       /**
-       * The argument of `$.mcp.call(server, tool, args)`.
+       * The argument of `$.mcp.call(server, tool, args, { asApp })`.
        */
       'mcp.call': {
           server: string;
           tool: string;
           args: Record<string, unknown>;
+          asApp?: boolean;
       };
       /**
        * The argument of `$.mcp.connect(server)`, `next.origin` the calling
