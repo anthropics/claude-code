@@ -5880,6 +5880,10 @@ declare module 'claude-code' {
        * @remarks A guard that fails is skipped, leaving the verdict beneath.
        *   Nothing has run, so give it `.catch(() => ({ decision: "deny" }))`.
        * @example
+       * // a convenience, not a security barrier: a respelled command gets past it
+       * on("tool.check", { tool: "Bash", input: { command: /\bacme obliterate\b/ } },
+       *   () => ({ decision: "deny" })).catch(() => ({ decision: "deny" }))
+       * @example
        * on("tool.check", { tool: "Read" }, () => ({ decision: "allow" }))
        */
       'tool.check': ToolCheckInput;
@@ -6505,6 +6509,11 @@ declare module 'claude-code' {
        *
        * Grep and file suggestions honor `.ignore` and `.rgignore` without Git.
        *
+       * Where the system must hear of a write (open for edit, mark dirty), hook
+       * `tool.run` and act before or after `next(e)`. The path is as the model
+       * wrote it, so expand a leading `~`. Where it is set,
+       * `CLAUDE_CODE_PERFORCE_MODE` refuses a read-only file ahead of that event.
+       *
        * @example
        * on("vcs.detect", async ($, e, next) => {
        *   const below = await next(e)
@@ -6525,6 +6534,15 @@ declare module 'claude-code' {
        *     ? { ...result, blocks: [...result.blocks, block] }
        *     : result
        * })
+       * @example
+       * // opens each file before it is written
+       * on("tool.run", { tool: ["Edit", "Write", "NotebookEdit"] }, async ($, e, next) => {
+       *   const path = e.tool === "NotebookEdit" ? e.notebook_path : e.file_path
+       *   const home = (await $.env.get("HOME")) ?? (await $.env.get("USERPROFILE"))
+       *   const file = path.startsWith("~/") ? `${home}${path.slice(1)}` : path
+       *   const ran = await $.process.run(["acme", "open", "--if-mine", "--", file])
+       *   return ran.exitCode === 0 ? next(e) : { deny: `not opened: ${ran.stderr}` }
+       * }).catch(($, e, next) => next.called ? next(e) : { deny: "not opened" })
        */
       'vcs.detect': VcsDetectInput;
       /**
@@ -6603,8 +6621,11 @@ declare module 'claude-code' {
        * gives no file isolation: claims and conflicts are the mod's, at `tool.run`
        * by `agentId` (a workflow's agent that is run again is asked about again,
        * under its new one). The engine removes, locks and sweeps nothing there.
-       * The agent is not told `branch`: a mod that wants it told appends it with
-       * `$.session.append` under the agent's `agentId`, awaited at `turn.start`.
+       *
+       * Tool descriptions are shared by the session and its agents. Text for one
+       * agent alone is appended with `$.session.append` under its `agentId`,
+       * awaited at `turn.start`. A workflow's agent that is run again in a copy has
+       * a new `agentId`, which this event does not hear.
        *
        * It may be asked again for a name it already made: by `--worktree <name>`,
        * and by a resume, for a copy that is missing or empty or a subagent's after
@@ -6618,13 +6639,23 @@ declare module 'claude-code' {
        * - Releasing a copy already gone is released.
        *
        * @example
+       * // a copy, and text that only the agent working in it reads
+       * const untold = new Set()
        * on("vcs.isolate", async ($, e, next) => {
        *   if (!(await $.fs.exists(`${e.from}/.acme`))) return next(e)
        *   const argv = ["acme", "copy", "--name", e.name, "--base", e.base]
        *   const made = await $.process.run(argv, { cwd: e.from })
        *   if (made.exitCode !== 0) return { deny: made.stderr }
        *   const [path, revision] = made.stdout.trim().split("\n")
+       *   if (e.agentId !== undefined) untold.add(e.agentId)
        *   return { path, vcs: "acme", revision }
+       * })
+       * on("turn.start", async ($, e, next) => {
+       *   if (!untold.delete(e.agentId)) return next(e)
+       *   const text = "Record your work with `acme commit` before you finish."
+       *   await $.session.append({ agentId: e.agentId,
+       *     message: { type: "user", content: [{ type: "text", text }] } })
+       *   return next(e)
        * })
        * @example
        * // in place: a changelist, shelved first so that a late edit is not lost
@@ -6749,6 +6780,9 @@ declare module 'claude-code' {
       /**
        * Fires when the engine would take a working copy away: it read clean with
        * nothing unpublished, or what it holds is to be discarded (`isDiscard`).
+       * Remove what you made under `name`, with any branch that holds no revision
+       * of its own. Without `isDiscard`, answer `{ kept }` if it holds work. For an
+       * agent isolated in place, `path` is its parent's folder: never delete it.
        * Raised at the end of a subagent or a Remote Control session, by
        * ExitWorktree and by the exit dialog. The session may still stand in its
        * copy then: give a process another `cwd`.
@@ -23847,8 +23881,9 @@ declare module 'claude-code' {
       /**
        * Any label the work is found under (a branch, a bookmark, a stream, a
        * changelist), often absent. Only ever shown, and only where it is one
-       * token of 1 to 100 ASCII letters, digits and `._/@#:+-`. An agent
-       * resumed after a restart is reported without it.
+       * token of 1 to 100 ASCII letters, digits and `._/@#:+-`. An agent in a
+       * folder that a mod made is told it at its start; one isolated in place is
+       * not. One resumed after a restart is reported without it.
        */
       branch?: string;
       /**
@@ -23926,8 +23961,9 @@ declare module 'claude-code' {
        */
       agentId?: string;
       /**
-       * True where the person chose to lose what the copy holds. False, it read
-       * clean a moment ago: keep it if that no longer holds.
+       * Whether to release it by force. True, the person chose to lose what the
+       * copy holds. False, it read clean a moment ago: release it unless it has
+       * gained work since. In place, only the work under `name` goes, never `path`.
        */
       isDiscard: boolean;
       /**
