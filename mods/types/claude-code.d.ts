@@ -17563,6 +17563,14 @@ declare module 'claude-code' {
        */
       scratchpadDir?: string;
       /**
+       * A folder for text the person is to approve; absent where the session has
+       * none. A sandbox can write it only if it can write the config folder.
+       *
+       * Claude reads and writes `<name>-for-review.md` there without asking, for a
+       * name of a-z, 0-9 and hyphens. The first write makes the folder.
+       */
+      draftsDir?: string;
+      /**
        * The id of the prompt the session is on (`prompt_id`); absent before the
        * first.
        */
