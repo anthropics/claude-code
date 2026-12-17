@@ -57,6 +57,7 @@ export function register(on: On) {
   let isPaneOpen = false
   let awaited: (typeof Record.SHOWN_TRIGGERS)[number] | null = null
   let dialogRows: number | null = null
+  let dialogColumns = 0
   let hasAutoOpened = false
   let isAutoOpenPending = false
   let isOpenAskKept = false
@@ -354,12 +355,12 @@ export function register(on: On) {
       id: Names.PANE_ID,
       title: Names.PANE_TITLE,
       closeOnEscape: true,
-      rows: Views.dialogRowsOf(model),
+      rows: Views.dialogRowsOf(model, dialogColumns),
     }
   }
 
   function fitDialog(engine: Host) {
-    const rows = Views.dialogRowsOf(model)
+    const rows = Views.dialogRowsOf(model, dialogColumns)
 
     const isStale =
       isPaneOpen && model.isFullscreen === false && rows !== dialogRows
@@ -1120,7 +1121,7 @@ export function register(on: On) {
       veil()
     }
 
-    dialogRows = isDialog ? Views.dialogRowsOf(model) : null
+    dialogRows = isDialog ? Views.dialogRowsOf(model, dialogColumns) : null
 
     const landedBefore = landed
     const generationBefore = generation
@@ -1682,6 +1683,12 @@ export function register(on: On) {
       void loadBodies(host).catch(() => undefined)
     }
 
+    // The dialog's tabs wrap, so a new width can change its height.
+    if (placement === 'inline') {
+      dialogColumns = e.props.bodyColumns
+      fitDialog(host)
+    }
+
     return Views.paneView(
       {
         ui: { Box, Text, Button, Select, Code },
@@ -1827,7 +1834,7 @@ export function register(on: On) {
       model = { ...model, dialogView: 'list' }
       redraw(host)
 
-      dialogRows = Views.dialogRowsOf(model)
+      dialogRows = Views.dialogRowsOf(model, dialogColumns)
 
       void host
         .openPane({ ...dialogPane(), focus: true })

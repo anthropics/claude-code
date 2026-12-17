@@ -1,5 +1,6 @@
 import type { VcsDiffInput, VcsDiffResult, VcsWorkingCopy } from 'claude-code'
 
+import { countOf } from '../../count-of'
 import Git from '../../git'
 import Limits from '../../limits'
 import { messageOf } from '../../message-of'
@@ -135,17 +136,30 @@ export async function vcsBackendOf(
 
     const asked = paths.length > 0 ? ask(data.mode, { paths }) : null
     const answer = await asked?.catch(() => null)
-    const patches = new Map(answer?.files?.map(one => [one.path, one.patch]))
+    const answered = new Map(answer?.files?.map(one => [one.path, one]))
 
     return new Map(
-      files.map(file => [
-        file.path,
-        !bodied.includes(file)
-          ? Git.EMPTY_FILE_HUNKS
-          : answer?.files
-            ? Git.parseFileDiff(patches.get(file.path) ?? '')
-            : null,
-      ]),
+      files.map(file => {
+        if (!bodied.includes(file)) {
+          return [file.path, Git.EMPTY_FILE_HUNKS]
+        }
+
+        const { patch, added = 0, removed = 0 } = answered.get(file.path) ?? {}
+
+        if (!answer?.files || (patch === undefined && added + removed > 0)) {
+          return [file.path, null]
+        }
+
+        const body = Git.parseFileDiff(patch ?? '')
+        const lines = body.hunks.flatMap(hunk => hunk.lines)
+
+        // For Git, `$.vcs.diff` cuts a patch at this cap without saying so.
+        const isCut =
+          lines.length === Limits.MAX_LINES_PER_FILE &&
+          countOf(lines, line => !line.startsWith(' ')) < added + removed
+
+        return [file.path, isCut ? { ...body, isTruncated: true } : body]
+      }),
     )
   }
 

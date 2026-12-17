@@ -38,7 +38,7 @@ export function preludeOf(
   const loadingOf = (): RenderElement =>
     messagePaneOf(kit, {
       top: Sections.present([
-        isDocked ? Sections.repositoryRow(kit, model) : null,
+        ...(isDocked ? Sections.repositoryRows(kit, model) : []),
         Sections.headerView(
           kit,
           null,

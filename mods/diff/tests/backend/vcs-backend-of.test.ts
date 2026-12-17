@@ -278,7 +278,7 @@ describe('vcs-backend-of', () => {
       Fixtures.acmeFileOf('large', {
         patch: `@@ -0,0 +1 @@\n+${'x'.repeat(Limits.MAX_DIFF_BYTES)}\n`,
       }),
-      Fixtures.acmeFileOf('bare'),
+      Fixtures.acmeFileOf('bare', { added: 0, removed: 0 }),
       Fixtures.acmeFileOf('binary', { isBinary: true, patch: '@@ -1 +1 @@' }),
       Fixtures.acmeFileOf('new', { isUntracked: true }),
     ]
@@ -310,6 +310,27 @@ describe('vcs-backend-of', () => {
       ['binary', 0, false, false],
       ['new', 0, false, false],
     ])
+  })
+
+  test('a patch cut at the cap is truncated, and one left out is unread', async () => {
+    const added = Limits.MAX_LINES_PER_FILE / 2
+    const patch = `@@ -1 +1 @@\n${' a\n+b\n'.repeat(added)}`
+
+    const files = [
+      Fixtures.acmeFileOf('whole', { added, removed: 0, patch }),
+      Fixtures.acmeFileOf('cut', { added, removed: 1, patch }),
+      Fixtures.acmeFileOf('short', { patch: '@@ -0,0 +1 @@\n+b\n' }),
+      Fixtures.acmeFileOf('left-out'),
+    ]
+
+    const backend = await worldOf(listing(files)).pin()
+    const data = await dataOf(backend, 'uncommitted')
+    const bodies = await backend.fetchHunks(data, data.files)
+
+    expect(bodies.get('whole')?.isTruncated).toBe(false)
+    expect(bodies.get('cut')?.isTruncated).toBe(true)
+    expect(bodies.get('short')?.isTruncated).toBe(false)
+    expect(bodies.get('left-out')).toBeNull()
   })
 
   test('a body asked in vain is unread, and none is asked for no path', async () => {

@@ -45,7 +45,7 @@ export function sidebarPane(
   const hasListRows = rows.length > 0
 
   const top = Sections.present([
-    Sections.repositoryRow(kit, model),
+    ...Sections.repositoryRows(kit, model),
     Sections.headerView(
       kit,
       plan.empty ? null : plan.totals,

@@ -1,4 +1,6 @@
+import type { On } from 'claude-code'
 import { describe, expect, test, tier } from 'claude-code/testing'
+import type { Engine } from 'claude-code/testing'
 
 import type Git from '../../hooks/git'
 import Limits from '../../hooks/limits'
@@ -556,6 +558,139 @@ describe('pane-view', () => {
       false,
       true,
     ])
+  })
+
+  describe('with more tabs than fit in a row', () => {
+    const WRAPPED = [
+      'billing-service inventory-service shipping-service',
+      'notification-service',
+    ]
+
+    const CUT = 'billing-ser… inventory-s… shipping-se… notificatio…'
+
+    const modelWith = (names: string[]) =>
+      modelOf({
+        data: dataOf([Fixtures.rowOf('a.ts')]),
+        repositories: names.map((name, at) => ({
+          root: `/work/${name}`,
+          isShown: at === 0,
+        })),
+      })
+
+    const MODEL = modelWith(WRAPPED.flatMap(row => row.split(' ')))
+
+    const linesOf = (column: unknown) =>
+      Fixtures.childrenOf(column)
+        .filter(row => !Fixtures.jsonOf(row).includes('"height":0'))
+        .map(row => Fixtures.stringsOf(row).join('').replace(/ +/g, ' ').trim())
+
+    function drawsDialog($: Engine, on: On) {
+      let view = (kit: Views.Kit) => Views.dialogPane(kit, MODEL)
+
+      Fixtures.drawsPane(on, kit => view(kit))
+
+      return (overrides: Partial<Views.Kit>, model = MODEL) => {
+        view = kit => Views.dialogPane({ ...kit, ...overrides }, model)
+
+        return $.ui.render(Fixtures.VIEW_PANE)
+      }
+    }
+
+    test('docked, they wrap, or a short pane cuts what they share', async ($, on) => {
+      const draw = Fixtures.docksPane($, on)
+
+      const numbered = modelWith(
+        [1, 2, 3].map(at => `notification-queue-${at}`),
+      )
+
+      async function linesAt(rows: number, model: PaneState.PaneModel) {
+        const tree = await draw({ ...model, place: { ...model.place, rows } })
+
+        return linesOf(Fixtures.childrenOf(tree)[0])
+      }
+
+      expect((await linesAt(30, MODEL)).slice(0, 2)).toEqual(WRAPPED)
+      expect((await linesAt(18, MODEL))[0]).toBe(CUT)
+      expect((await linesAt(18, numbered))[0]).toMatch(/^….+1 ….+2 ….+3$/)
+    })
+
+    test('docked, the wheel finds the list under them', () => {
+      const data = dataOf(
+        Array.from({ length: Limits.MAX_SUMMARY_ROWS + 1 }, (_, at) =>
+          Fixtures.rowOf(`file${at}.ts`),
+        ),
+      )
+
+      const isOverList = (row: number) =>
+        Views.isWheelOverList(
+          { ...MODEL, data },
+          { pointer: { column: 0, row } },
+        )
+
+      expect(isOverList(3), 'the blank row under the header').toBe(false)
+      expect(isOverList(4), "the list's first row").toBe(true)
+    })
+
+    test("a short dialog's list still fits under them", async ($, on) => {
+      const draw = drawsDialog($, on)
+      const model = { ...MODEL, turns: [Fixtures.TURN_TWO] }
+
+      for (const { rows, tabs } of [
+        { rows: 7, tabs: WRAPPED },
+        { rows: 6, tabs: [CUT] },
+        { rows: 5, tabs: [CUT] },
+      ]) {
+        const tree = await draw({ rows }, model)
+
+        expect(linesOf(tree)).toHaveLength(rows)
+        expect(linesOf(tree).slice(1, 1 + tabs.length)).toEqual(tabs)
+
+        expect(
+          Fixtures.elementIn(tree, { type: 'Select', name: 'source' }),
+        ).toBeDefined()
+      }
+
+      expect(linesOf(await draw({ rows: 4 })), 'with no picker').toHaveLength(4)
+
+      const keepsHints = async (columns: number, rows = 5) =>
+        linesOf(await draw({ columns, rows }, model)).at(-1) ===
+        linesOf(await draw({ columns }, model)).at(-1)
+
+      expect(await keepsHints(100)).toBe(true)
+      expect(await keepsHints(30), 'the picker would cut the count').toBe(false)
+      expect(await keepsHints(30, 4), 'hiding them frees too little').toBe(true)
+    })
+
+    test('over a long file, they wrap unless the dialog is short', async ($, on) => {
+      const draw = drawsDialog($, on)
+
+      const model = modelOf({
+        ...MODEL,
+        bodies: Fixtures.bodiesOf(Fixtures.bigBodyOf(), 'a.ts'),
+        selectedPath: 'a.ts',
+        dialogView: 'detail',
+      })
+
+      expect(linesOf(await draw({ rows: 30 }, model))).toContain(WRAPPED[0])
+      expect(linesOf(await draw({ rows: 8 }, model))).toContain(CUT)
+    })
+
+    test('the dialog names their keys where those work and fit', async ($, on) => {
+      const draw = drawsDialog($, on)
+      const plain = linesOf(await draw({}, modelWith([]))).at(-1)
+      const wide = await draw({ columns: 100 })
+      const narrow = await draw({ columns: 50 })
+      const remote = await draw({ columns: 100, isTerminal: false })
+
+      expect(linesOf(wide).at(-1)).not.toBe(plain)
+      expect(linesOf(narrow).at(-1)).toBe(plain)
+      expect(linesOf(remote).at(-1)).toBe(plain)
+
+      expect(
+        Fixtures.stringsOf(narrow).at(-1),
+        'a screen reader is still told',
+      ).not.toBe(plain)
+    })
   })
 
   test('shown files or too few rows stack the empty state', async ($, on) => {

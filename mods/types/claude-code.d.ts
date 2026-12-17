@@ -3350,7 +3350,8 @@ declare module 'claude-code' {
            *   remotely); an unpaired surrogate half in it is drawn as U+FFFD. Or
            *   `undefined` to remove the `key`'s line
            * @param options `timeoutMs`: how long it stays (default 4000); `place`,
-           *   `key` and `priority`: a line on the bar (ToastOptions)
+           *   `key` and `priority`: a line on the bar; `position`: where the app's
+           *   toasts show from now on (ToastOptions)
            * @example
            * $.ui.toast(`turn took ${Math.round(e.durationMs / 1000)} s`)
            * @example
@@ -10485,7 +10486,8 @@ declare module 'claude-code' {
        */
       'agent.call': AgentCallArgs;
       /**
-       * The argument of `$.ui.toast(text, { timeoutMs, place, key, priority })`.
+       * The argument of
+       * `$.ui.toast(text, { timeoutMs, place, position, key, priority })`.
        *
        * A removal carries `isRemoval`, its `text` empty.
        */
@@ -10493,6 +10495,7 @@ declare module 'claude-code' {
           text: string;
           timeoutMs?: number;
           place?: ToastOptions['place'];
+          position?: ToastOptions['position'];
           key?: string;
           priority?: ToastOptions['priority'];
           isRemoval?: true;
@@ -20851,6 +20854,15 @@ declare module 'claude-code' {
        * name. `claude plugin validate` lists a module that may ask for the bar.
        */
       place?: 'bar';
+      /**
+       * In the desktop app and on the web, moves the toast stack to the window's
+       * top or bottom corner as this toast shows. Other surfaces ignore it.
+       *
+       * Every later toast shows there too, the app's own included, until a toast
+       * gives another `position` or the app reloads, which puts it back at `top`.
+       * iPhones and iPads keep toasts at the top.
+       */
+      position?: 'top' | 'bottom';
       /**
        * Names the line among the plugin's own: 1 to 64 of letters, digits, `_`
        * and `-`. Refused without `place: "bar"`.

@@ -1,4 +1,5 @@
 import type PaneState from '../../../pane-state'
+import Sections from '../../sections'
 import type { BodyLayout, DockPlan } from '../types'
 import Segments from './segments'
 
@@ -36,7 +37,7 @@ export function bodyLayoutOf(
 
   const headRows =
     1 +
-    Number(model.repositories.length > 0) +
+    Sections.repositoryLayoutOf(model).rows.length +
     Number(plan.line !== null) +
     (model.todos.total > 0 ? 2 : 0)
 

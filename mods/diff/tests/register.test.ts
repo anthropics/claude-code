@@ -3365,6 +3365,35 @@ describe('register', () => {
       expect(await pane.names()).toEqual([])
     })
 
+    test('the dialog grows as a narrower window wraps its tabs', async ($, on) => {
+      const { world } = withAdded(on, ['/apis/mail', '/old/mail'])
+
+      async function rowsAskedAt(bodyColumns: number) {
+        const props = { ...Fixtures.INLINE_PANE.props, bodyColumns }
+
+        await $.ui.render({ ...Fixtures.INLINE_PANE, props })
+        await world.clock.settle()
+
+        return world.opened.at(-1)?.rows
+      }
+
+      await $.session.start(Fixtures.SESSION)
+      await $.command.run(Fixtures.DIALOG_DIFF)
+      await world.clock.advance(Fixtures.SETTLE_MS)
+
+      expect(await rowsAskedAt(80)).toBe(8)
+      expect(await rowsAskedAt(26)).toBe(9)
+
+      await $.ui.render({ ...Fixtures.PANE, surface: 'desktop' })
+      await $.tool.call({ tool: 'Bash', command: 'make' })
+      await world.clock.advance(Fixtures.SETTLE_MS)
+
+      expect(
+        world.opened.at(-1)?.rows,
+        "the desktop pane's width changes nothing",
+      ).toBe(9)
+    })
+
     test('one that is gone says so, and gives way once left', async ($, on) => {
       const { session, world } = withAdded(on, ['/apis/billing'])
 

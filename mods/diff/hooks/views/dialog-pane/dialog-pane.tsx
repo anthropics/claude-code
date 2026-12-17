@@ -16,9 +16,25 @@ import { dialogEntriesOf } from './dialog-entries-of'
 import { dialogRowsOf } from './dialog-rows-of'
 import { dialogWindowOf } from './dialog-window-of'
 
+const BLANK_ROWS = 3
+const SWITCH_HINT = '\u2190/\u2192 to switch'
+
+/** Above a diff that scrolls, at most one pane row in this many goes to tabs. */
+const ROWS_PER_TAB_ROW = 5
+
+function screenReaderNote(kit: Kit, text: string): RenderElement {
+  const { Box } = kit.ui
+
+  return (
+    <Box height={0} overflow="hidden">
+      {Sections.dimNote(kit, text)}
+    </Box>
+  )
+}
+
 /**
- * The inline pane (DiffDialog): its title, the dim count, then the file
- * list's window, or the picked file's detail alone, and the key hints.
+ * The inline pane (DiffDialog): the file list's window, or the picked file's
+ * detail in its place.
  *
  * Every file lists in the built-in's order, five at a time round the
  * selected row (`❯ `, where the focus ring starts and what its walk moves,
@@ -49,7 +65,19 @@ export function dialogPane(
   const picked = entries.find(entry => entry.path === model.selectedPath)
   const selected = picked ?? entries[0]
   const isDetail = model.dialogView === 'detail' && picked !== undefined
-  const gap = isDetail || kit.rows >= dialogRowsOf(model) ? 1 : 0
+  const gap = isDetail || kit.rows >= dialogRowsOf(model, kit.columns) ? 1 : 0
+
+  const spareRows =
+    kit.rows - dialogRowsOf({ ...model, repositories: [] }, kit.columns)
+
+  // A list must fit the pane, so tabs take the rows it leaves, or one if none.
+  // At 0, a row is freed for that one. Below 0, it overflows even without tabs.
+  const rowsForTabs = isDetail
+    ? Math.max(spareRows, kit.rows / ROWS_PER_TAB_ROW)
+    : spareRows + BLANK_ROWS
+
+  const tabRows = Sections.repositoryRows(kit, model, rowsForTabs)
+  const isCramped = tabRows.length > 0 && rowsForTabs === 0
 
   const start = dialogWindowOf(
     model,
@@ -149,22 +177,34 @@ export function dialogPane(
   const listing = isDetail && picked ? detailOf(picked) : rows
   const body = message === null ? listing : [Sections.dimNote(kit, message)]
 
-  const hint = isDetail
-    ? '\u2191/\u2193 to scroll \u00b7 esc to go back'
-    : '\u2191/\u2193 to select \u00b7 enter to view \u00b7 esc to close'
+  const keys = isDetail
+    ? ['\u2191/\u2193 to scroll', 'esc to go back']
+    : ['\u2191/\u2193 to select', 'enter to view \u00b7 esc to close']
+
+  // Only a terminal passes the left and right arrows on to the pane.
+  const canSwitch = tabRows.length > 0 && kit.isTerminal
+  const withSwitch = keys.join(` \u00b7 ${SWITCH_HINT} \u00b7 `)
+  const isWide = withSwitch.length <= kit.columns
+  const hint = canSwitch && isWide ? withSwitch : keys.join(' \u00b7 ')
+
+  const header = Sections.present([subtitle, Sections.sourcePicker(kit, model)])
+  const isRowShared = isCramped && isWide && header.length > 1
+  const isHintHidden = isCramped && !isRowShared
 
   return (
     <Box flexDirection="column">
       {Sections.present([
         Sections.titleRow(kit, PaneState.dialogTitleOf(model)),
         <Box height={gap} />,
-        subtitle,
-        Sections.repositoryRow(kit, model),
-        Sections.sourcePicker(kit, model),
+        ...tabRows,
+        ...(isRowShared ? [<Box columnGap={2}>{header}</Box>] : header),
         <Box flexDirection="column" marginTop={gap} marginBottom={gap}>
           {body}
         </Box>,
-        Sections.dimNote(kit, hint),
+        isHintHidden
+          ? screenReaderNote(kit, hint)
+          : Sections.dimNote(kit, hint),
+        canSwitch && !isWide ? screenReaderNote(kit, SWITCH_HINT) : null,
       ])}
     </Box>
   )

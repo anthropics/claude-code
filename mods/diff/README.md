@@ -83,7 +83,7 @@ A session has the repository it started in and those of the folders added to it
 the session can reach it already. One that started in no repository also has
 those below its folder: where Claude edited files, then any right inside it,
 unless that is the person's home folder. With more than one, the pane has a tab
-for each at its top, or a menu where their names don't fit. A click shows a
+for each at its top, or a menu where there are too many. A click shows a
 repository, and so do the left and right arrows while the pane has the keyboard.
 A turn's edits are those of all repositories, so no tab is marked over them.
 
