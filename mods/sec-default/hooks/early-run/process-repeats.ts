@@ -4,6 +4,7 @@ import type { Seam } from './create-input-memory.js'
 import { handedCalls } from './handed-calls.js'
 import { nameOf } from './name-of.js'
 import { fold } from './placed.js'
+import { stringsOf } from './strings-of.js'
 
 // Given a script's file first, these hand what follows to that script as data.
 const INTERPRETERS =
@@ -62,7 +63,7 @@ export function processRepeats(
     ...remembered.flatMap(call => {
       const { tool, input, served = [] } = call
       const isShell = CODE_TOOLS.get(tool) === 'command'
-      const command = isShell ? fold(plainLine(String(input.command ?? ''))) : ''
+      const command = isShell ? fold(plainLine(textOf(input.command))) : ''
       const isRepeat =
         command !== '' &&
         endsIn(folded, starts, command) &&
@@ -87,6 +88,15 @@ export function processRepeats(
           isScriptRun ? [] : seams,
         )),
   ]
+}
+
+// A call is remembered before its input is validated.
+function textOf(command: unknown): string {
+  try {
+    return String(command ?? '')
+  } catch {
+    return stringsOf(command).join()
+  }
 }
 
 // Whether argv's words, from the start of one of its items on, are a plain line: read back from the end.

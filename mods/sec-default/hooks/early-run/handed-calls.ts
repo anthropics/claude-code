@@ -130,6 +130,8 @@ function headOf(text: string): string {
   return head.slice(0, KEPT)
 }
 
+const SHORT_OVERLAP = 32
+
 function holdsWhole(
   text: string,
   value: string,
@@ -137,18 +139,24 @@ function holdsWhole(
   to = Infinity,
 ): boolean {
   const isJoined = (before = '', after = '') => /^\w\w$/.test(before + after)
+  let at = text.indexOf(value, from)
+  let step = ''
 
-  for (
-    let at = text.indexOf(value, from);
-    at !== -1 && at < to;
-    at = text.indexOf(value, at + 1)
-  ) {
+  while (at !== -1 && at < to) {
+    const end = at + value.length
     const isWhole =
-      !isJoined(text[at - 1], value[0]) &&
-      !isJoined(value.at(-1), text[at + value.length])
+      !isJoined(text[at - 1], value[0]) && !isJoined(value.at(-1), text[end])
 
     if (isWhole) {
       return true
+    }
+
+    // What led from one match to the next does so again, so a long overlap is not read twice.
+    if (step !== '' && text.startsWith(step, end)) {
+      at += step.length
+    } else {
+      at = text.indexOf(value, at + 1)
+      step = end - at > SHORT_OVERLAP ? text.slice(end, at + value.length) : ''
     }
   }
 
