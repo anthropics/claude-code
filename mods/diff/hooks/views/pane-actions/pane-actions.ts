@@ -34,6 +34,8 @@ export type PaneActions = {
    */
   chooseSource: (value: string) => void
 
+  chooseRepository: (at: number) => void
+
   /**
    * Arms this file's diff for the next prompt, or disarms it.
    */

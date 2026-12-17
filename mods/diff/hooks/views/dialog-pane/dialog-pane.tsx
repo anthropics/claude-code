@@ -159,6 +159,7 @@ export function dialogPane(
         Sections.titleRow(kit, PaneState.dialogTitleOf(model)),
         <Box height={gap} />,
         subtitle,
+        Sections.repositoryRow(kit, model),
         Sections.sourcePicker(kit, model),
         <Box flexDirection="column" marginTop={gap} marginBottom={gap}>
           {body}

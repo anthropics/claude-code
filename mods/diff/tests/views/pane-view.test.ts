@@ -497,6 +497,67 @@ describe('pane-view', () => {
     expect(more).toEqual([])
   })
 
+  test("an open picker's list grows the header", async ($, on) => {
+    const [body] = Fixtures.childrenOf(
+      await Fixtures.dockedPane($, on, modelOf({ data: dataOf(EARLIER) })),
+    )
+
+    const [header] = Fixtures.childrenOf(body)
+
+    expect(header).toMatchObject({ props: { minHeight: 1, flexShrink: 0 } })
+    expect(header).not.toHaveProperty('props.height')
+  })
+
+  test('a dialog draws its tabs with its files, not ahead', async ($, on) => {
+    const draw = Fixtures.docksPane($, on)
+
+    const tabOf = async (placement: 'dock' | 'inline') =>
+      Fixtures.elementIn(
+        await draw(
+          modelOf({
+            hasSettled: false,
+            placement,
+            repositories: [{ root: '/a', isShown: true }],
+          }),
+        ),
+        { type: 'Button', name: 'repository 0' },
+      )
+
+    expect(await tabOf('dock')).toBeDefined()
+    expect(await tabOf('inline'), 'or the ring stays on it').toBeUndefined()
+  })
+
+  test('repositories are tabs, or a menu if too many', async ($, on) => {
+    const draw = Fixtures.docksPane($, on)
+
+    const drawnWith = async (model: Parameters<typeof modelOf>[0]) => {
+      const tree = await draw(modelOf(model))
+      const wanted = [
+        { type: 'Button', name: 'repository 1' },
+        { type: 'Select', name: 'repository' },
+      ]
+
+      return wanted.map(one => Fixtures.elementIn(tree, one) !== undefined)
+    }
+
+    const listOf = (length: number) =>
+      Array.from({ length }, (_, at) => ({
+        root: `/work/repository-${at}`,
+        isShown: at === 0,
+      }))
+
+    const data = dataOf(EARLIER)
+
+    expect(await drawnWith({ data, repositories: listOf(2) })).toEqual([
+      true,
+      false,
+    ])
+    expect(await drawnWith({ data, repositories: listOf(12) })).toEqual([
+      false,
+      true,
+    ])
+  })
+
   test('shown files or too few rows stack the empty state', async ($, on) => {
     let rows = Fixtures.BODY_ROWS
 

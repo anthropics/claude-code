@@ -29,6 +29,7 @@ export type PaneModel = {
   isNoiseShown: boolean
   isPreSessionShown: boolean
   source: Source
+  repositories: readonly { root: string; isShown: boolean }[]
   turns: readonly Turns.TurnDiff[]
   bodies: Bodies
   todos: Todos.TodoProgress

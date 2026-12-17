@@ -27,6 +27,7 @@ import PaneState from './pane-state'
 import PaneToggle from './pane-toggle'
 import Record from './record'
 import { refreshRestOf } from './refresh-rest-of'
+import { rootsBelowOf } from './roots-below-of'
 import Tools from './tools'
 import Turns from './turns'
 import Views from './views'
@@ -45,6 +46,12 @@ import Views from './views'
 export function register(on: On) {
   let host: Host | null = null
   let backend: Backend.Backend | null = null
+  let ownBackend: Backend.Backend | null = null
+  let homeRoot: string | null = null
+  let elsewhere: string | null = null
+  let chosenRoot: string | null = null
+  let others: readonly string[] = []
+  let searched: string | null = null
   let probing: Promise<boolean> | null = null
   let sessionStartMs = 0
   let isPaneOpen = false
@@ -54,6 +61,7 @@ export function register(on: On) {
   let isAutoOpenPending = false
   let isOpenAskKept = false
   let personCloses = 0
+  let heldKey: string | undefined
   let isToggling = false
   let hasRestoredEdits = false
   let columns: number | null = null
@@ -62,7 +70,6 @@ export function register(on: On) {
   let arming: Promise<void> | null = null
   let carrying: Ask.ArmedAsk | null = null
   let turns: readonly Turns.TurnDiff[] = []
-  let rowsTop: string | null = null
   let picks = 0
   let wanted: PaneState.Source | null = null
   let pressed: { path: string } | null = null
@@ -84,8 +91,9 @@ export function register(on: On) {
   const bodyLoads = new Set<string>()
 
   const polled = { toplevel: '', headKey: '' }
-  const pin = { cwd: '', isEmpty: false, epoch: 0 }
+  const pin = { cwd: '', mainRoot: '', isEmpty: false, epoch: 0 }
   const detectedRoots = new Map<string, string | null>()
+  const editedFolders = new Set<string>()
 
   let model: PaneState.PaneModel = PaneState.INITIAL_MODEL
 
@@ -93,6 +101,12 @@ export function register(on: On) {
   const loggedBaseKinds = new Set<'ok' | 'sad'>()
 
   const currentOf = (engine: Host): Host => host ?? engine
+
+  const copyAt = (engine: Host, path: string) =>
+    currentOf(engine)
+      .detect({ path })
+      .catch(() => null)
+
   const isPaneSeen = (): boolean => isPaneOpen && awaited === null
 
   const backendHostOf = (engine: Host): Backend.BackendHost => ({
@@ -102,10 +116,7 @@ export function register(on: On) {
         pin.cwd === '' ? init : { cwd: pin.cwd, ...init },
       ),
     readFile: path => currentOf(engine).readFile(path),
-    detect: () =>
-      currentOf(engine)
-        .detect({ path: pin.cwd || '.' })
-        .catch(() => null),
+    detect: () => copyAt(engine, pin.cwd || '.'),
     diff: input => currentOf(engine).diff(input),
     mtimeOf: path => mtimeOf(currentOf(engine))(path),
     entriesOf: dir => entriesOf(currentOf(engine))(dir),
@@ -139,35 +150,57 @@ export function register(on: On) {
       return Promise.resolve(true)
     }
 
-    probing ??= probeBackend(engine).finally(() => {
-      probing = null
-    })
+    if (!probing) {
+      const probe = probeBackend(engine).finally(() => {
+        probing = probing === probe ? null : probing
+      })
+
+      probing = probe
+    }
 
     return probing
   }
 
   async function probeBackend(engine: Host): Promise<boolean> {
     const asked = { isAnswered: true }
-    const probeHost = backendHostOf(engine)
+    const { run, ...probeHost } = backendHostOf(engine)
+    const picked = elsewhere
     const { epoch } = pin
 
-    const probed = await Backend.backendOf(
-      {
-        ...probeHost,
-        run: (argv, init) =>
-          probeHost.run(argv, init).catch((error: unknown) => {
-            asked.isAnswered &&=
-              argv[0] !== 'git' || !/\baborted\b/.test(messageOf(error))
+    const other =
+      picked === null
+        ? null
+        : await Backend.otherBackendOf(
+            { ...probeHost, detect: () => copyAt(engine, picked) },
+            picked,
+          )
 
-            throw error
-          }),
-      },
-      Backend.INSTALLED_BACKEND_PROBES,
-      pin.isEmpty,
-    )
+    const probed =
+      other ??
+      ownBackend ??
+      (await Backend.backendOf(
+        {
+          ...probeHost,
+          run: (argv, init) =>
+            run(argv, init).catch((error: unknown) => {
+              asked.isAnswered &&=
+                argv[0] !== 'git' || !/\baborted\b/.test(messageOf(error))
+
+              throw error
+            }),
+        },
+        Backend.INSTALLED_BACKEND_PROBES,
+        pin.isEmpty,
+      ))
 
     if (epoch !== pin.epoch) {
       return false
+    }
+
+    if (!other) {
+      elsewhere = null
+      ownBackend = probed
+      homeRoot = probed?.repository.toplevel ?? null
     }
 
     backend ??= probed
@@ -185,6 +218,10 @@ export function register(on: On) {
         .catch(() => undefined),
     )
 
+    if (epoch !== pin.epoch) {
+      return false
+    }
+
     const mode = [stored, model.requestedMode, ...probed.baseModes].find(
       one => one && probed.baseModes.includes(one),
     )
@@ -193,14 +230,99 @@ export function register(on: On) {
       ...model,
       words: probed.words,
       baseModes: probed.baseModes,
+      repositories: repositoriesOf(),
       ...(mode && { requestedMode: mode }),
     }
 
     return true
   }
 
+  function repositoriesOf(): PaneState.PaneModel['repositories'] {
+    const roots = [...(homeRoot === null ? [] : [homeRoot]), ...others]
+    const shown = elsewhere ?? homeRoot
+
+    return roots.length < 2
+      ? []
+      : roots.map(root => ({ root, isShown: root === shown }))
+  }
+
+  const filesIn = (all: readonly Turns.TurnDiff[]) =>
+    all.flatMap(turn => turn.files.map(file => file.path))
+
+  /**
+   * Keeps the folders that Claude edited in, but for its own notes' and
+   * settings'.
+   *
+   * @param files the edited files
+   */
+  function noteEdits(files: readonly string[]) {
+    for (const file of files) {
+      if (!/[\\/]\.claude[\\/]/.test(file)) {
+        editedFolders.add(file.replace(/[\\/][^\\/]*$/, ''))
+      }
+    }
+  }
+
+  async function findRepositories(engine: Host): Promise<void> {
+    const root = await engine.root().catch(() => pin.cwd)
+    const added = await engine.addedFolders().catch((): string[] => [])
+    const isHomeless = homeRoot === null
+    const folders = isHomeless ? [root, ...added] : added
+    const edited = isHomeless ? [...editedFolders] : []
+    const named = [...folders, ...edited].join('\n')
+
+    if (named === searched) {
+      return
+    }
+
+    searched = named
+
+    const realOf = (path: string) =>
+      engine.resolve(path).then(({ realPath = path }) => realPath)
+
+    const copies = await Promise.all(
+      folders.map(folder =>
+        Access.withinTime(
+          engine,
+          realOf(folder).then(real => copyAt(engine, real)),
+          undefined,
+        ),
+      ),
+    )
+
+    const roots = copies.flatMap(copy => (copy?.vcs === 'git' ? copy.root : []))
+
+    const below =
+      isHomeless && !copies[0]
+        ? await rootsBelowOf(engine, root.replace(/[\\/]$/, ''), edited)
+        : []
+
+    // The Desktop app adds the main copy of a session in a worktree by itself.
+    const own = [await realOf(pin.cwd).catch(() => pin.cwd), pin.mainRoot]
+
+    const found = [...new Set([...roots, ...below])]
+      .filter(one => !own.includes(one))
+      .filter(
+        (one, at) => at < Limits.MAX_OTHER_REPOSITORIES || one === chosenRoot,
+      )
+      .concat(elsewhere ?? [])
+
+    if (searched !== named) {
+      return
+    }
+
+    // An open pane keeps its order: an open menu holds its highlight by row.
+    const kept = isPaneOpen ? others.filter(one => found.includes(one)) : []
+
+    others = [...new Set([...kept, ...found])]
+
+    model = { ...model, repositories: repositoriesOf() }
+    redraw(engine)
+  }
+
   function unpin() {
     backend = null
+    probing = null
     pin.isEmpty = false
     pin.epoch += 1
     detectedRoots.clear()
@@ -214,6 +336,17 @@ export function register(on: On) {
     isQueuedAsked = false
     timers.get('refresh')?.cancel()
     timers.delete('refresh')
+  }
+
+  function leaveRepository() {
+    unpin()
+    bodyStamp = null
+    bodyBase = null
+    bodyLoads.clear()
+    pressed = null
+    picks += 1
+    wanted = null
+    searched = null
   }
 
   function dialogPane(): PaneOpenArgs {
@@ -260,7 +393,7 @@ export function register(on: On) {
       return null
     }
 
-    const toplevel = rowsTop ?? cwd
+    const toplevel = homeRoot ?? cwd
 
     if (cwd !== toplevel && !detectedRoots.has(cwd)) {
       const copy = await Access.withinTime(
@@ -289,6 +422,7 @@ export function register(on: On) {
     path: file.path,
     renamedFrom: file.renamedFrom,
     isTurnFile: false,
+    ...(elsewhere !== null && { under: elsewhere }),
   })
 
   const turnFileNamed = (path: string): Access.NamedFile => ({
@@ -613,6 +747,7 @@ export function register(on: On) {
         }
 
         void recheck(engine).catch(() => undefined)
+        void findRepositories(engine)
 
         void readHeadKey().then(key => {
           const hasMoved = polled.headKey !== '' && key !== polled.headKey
@@ -637,6 +772,10 @@ export function register(on: On) {
    *   such as an opening pane
    */
   async function refresh(engine: Host, isAsked = false): Promise<void> {
+    if (!backend && probing) {
+      return
+    }
+
     const isHeld = isRefreshing || (timers.has('rest') && !isAsked)
 
     if (isHeld) {
@@ -665,6 +804,7 @@ export function register(on: On) {
 
     const record = Record.recorderOf(engine)
     const pinned = backend
+    const shown = elsewhere
     const { epoch } = pin
     const startedMs = await engine.now().catch(() => null)
 
@@ -682,6 +822,8 @@ export function register(on: On) {
     try {
       model = { ...model, isLoading: model.isLoading || model.data === null }
 
+      void findRepositories(engine)
+
       const [read, messages] = await Promise.all([
         fetched(),
         engine.messages().catch((): SessionMessage[] => []),
@@ -691,10 +833,6 @@ export function register(on: On) {
 
       fetchedMs = read.endedMs
 
-      if (outcome.kind === 'data') {
-        rowsTop = outcome.data.repository.toplevel
-      }
-
       const all = Turns.turnDiffsOf(messages)
 
       const laid = await screened(
@@ -703,6 +841,11 @@ export function register(on: On) {
         all,
         model.source,
       )
+
+      // Rows may have been checked as files of a repository shown in between.
+      if (shown !== elsewhere || epoch !== pin.epoch) {
+        return
+      }
 
       turns = all
       model = laid(PaneState.afterFetch(model, { outcome, messages }))
@@ -903,6 +1046,39 @@ export function register(on: On) {
     keepBaseline()
     pollWhileSeen(engine)
     void refresh(engine, true)
+  }
+
+  /**
+   * @param root null for the repository that the session started in
+   */
+  function turnTo(root: string | null) {
+    elsewhere = root
+
+    model = {
+      ...PaneState.afterRepositoryPick(model, repositoriesOf()),
+      armedPath:
+        armed && armed.under === (root ?? undefined) ? armed.path : null,
+    }
+  }
+
+  async function showRepository(engine: Host, root: string): Promise<void> {
+    chosenRoot = root
+    leaveRepository()
+    turnTo(root === homeRoot ? null : root)
+
+    Record.recorderOf(engine).mark(Record.FEATURES.repositorySwitch, {
+      kind: 'ok',
+    })
+
+    redraw(engine)
+
+    const { epoch } = pin
+
+    await pinBackend(engine)
+
+    if (epoch === pin.epoch) {
+      await showKept(engine, 'manual')
+    }
   }
 
   async function openPane(
@@ -1129,6 +1305,46 @@ export function register(on: On) {
     engine.status(undefined)
   }
 
+  async function chooseRepository(engine: Host, at: number): Promise<void> {
+    const repository = model.repositories[at]
+
+    if (repository?.isShown && model.source.kind === 'turn') {
+      actionsOf(engine).chooseSource('current')
+    }
+
+    if (!repository || repository.isShown) {
+      return
+    }
+
+    const isOnTab = heldKey?.startsWith('repository ')
+    const tab = isOnTab ? `repository ${at}` : null
+    const isDialog = model.placement === 'inline'
+    const showing = showRepository(engine, repository.root)
+    const { epoch } = pin
+
+    if (!isDialog) {
+      await Promise.all([showing, tab && engine.focus(tab)])
+
+      return
+    }
+
+    await showing
+
+    // A dialog has neither tabs nor files until it has read them.
+    while (isRefreshing) {
+      await reading
+    }
+
+    if (epoch !== pin.epoch) {
+      return
+    }
+
+    const [first] = Views.dialogEntriesOf(model)
+    const next = tab ?? (first && Views.fileKeyOf(first))
+
+    await (next && engine.focus(next))
+  }
+
   const actionsOf = (engine: Host): Views.PaneActions => ({
     selectFile: path => {
       const isDocked = model.placement === 'dock'
@@ -1186,6 +1402,8 @@ export function register(on: On) {
       void refresh(engine, true)
       redraw(engine)
     },
+    chooseRepository: at =>
+      void chooseRepository(engine, at).catch(() => undefined),
     chooseSource: value => {
       const index = Number(value)
       const isTurn = value !== 'current' && Number.isInteger(index)
@@ -1209,7 +1427,7 @@ export function register(on: On) {
         return
       }
 
-      if (armed?.path === path) {
+      if (model.armedPath === path) {
         pressed = null
         disarm(engine)
         redraw(engine)
@@ -1228,7 +1446,7 @@ export function register(on: On) {
   })
 
   function refuse(engine: Host, path: string, why: 'denied' | 'unsure') {
-    if (armed?.path === path) {
+    if (model.armedPath === path) {
       disarm(engine)
     }
 
@@ -1256,6 +1474,7 @@ export function register(on: On) {
     const why = asked && (await refusalOf(engine, asked))
 
     if (asked && why && armed === asked && carrying !== asked) {
+      disarm(engine)
       refuse(engine, asked.path, why)
     }
   }
@@ -1310,6 +1529,7 @@ export function register(on: On) {
     const copy = await engine.detect({ path: cwd }).catch(() => undefined)
 
     pin.cwd = copy?.vcs === 'git' ? copy.root : cwd
+    pin.mainRoot = copy?.mainRoot ?? ''
 
     if (copy !== undefined) {
       detectedRoots.set(cwd, copy?.root ?? null)
@@ -1345,6 +1565,16 @@ export function register(on: On) {
         rulesKey: async () =>
           JSON.stringify((await $.settings.read()).permissions ?? null),
         cwd: () => $.session.cwd(),
+        root: () => $.session.root(),
+        addedFolders: async () => {
+          const { value } = await $.state.get({
+            plugin: 'engine',
+            key: 'rules',
+          })
+
+          return (value?.directories ?? []).map(one => one.path)
+        },
+        homeFolder: () => $.env.get('HOME'),
         listDir: path => $.fs.list(path),
         readFile: path => $.fs.read(path),
         detect: async input => $.vcs.detect(input),
@@ -1358,6 +1588,7 @@ export function register(on: On) {
           ),
         messages: () => $.session.messages(),
         invalidate: () => $.ui.invalidate('ui.render'),
+        focus: key => $.ui.focus({ requestId: Names.PANE_ID, key }),
         status: text => $.ui.status(text),
         uiLog: text => $.ui.log(text),
         openPane: pane => $.ui.open(pane),
@@ -1457,6 +1688,7 @@ export function register(on: On) {
         actions: actionsOf(host),
         columns: e.props.bodyColumns,
         rows: e.props.scroll.bodyRows,
+        isTerminal: e.surface === 'terminal',
         hasCloseHint:
           placement === 'dock' &&
           e.surface === 'terminal' &&
@@ -1497,11 +1729,31 @@ export function register(on: On) {
     if (!isPaneOpen) {
       if (model.unknownReason !== null) {
         unpin()
+        ownBackend = null
         model = { ...model, unknownReason: null }
+      }
+
+      searched = null
+
+      // The folder that the session started in may be in a repository by now.
+      if (elsewhere !== null && homeRoot === null) {
+        leaveRepository()
+        turnTo(null)
       }
 
       const isAnswered =
         (await pinBackend(engine, true)) || (await pinBackend(engine, true))
+
+      if (!backend && isAnswered) {
+        const messages = await engine
+          .messages()
+          .catch((): SessionMessage[] => [])
+
+        noteEdits(filesIn(Turns.turnDiffsOf(messages)))
+        await findRepositories(engine)
+        turnTo(others.find(root => root === chosenRoot) ?? others[0] ?? null)
+        await (elsewhere && pinBackend(engine, true))
+      }
 
       if (!backend) {
         return {
@@ -1531,6 +1783,11 @@ export function register(on: On) {
     if (!isOpening) {
       personCloses += 1
       hasAutoOpened = true
+    }
+
+    // A menu that came after the files would take the keyboard from them.
+    if (isOpening && !isFullscreen) {
+      await findRepositories(engine)
     }
 
     const outcome = isOpening
@@ -1605,6 +1862,8 @@ export function register(on: On) {
   })
 
   on('ui.focus', { plugin: Names.PLUGIN_NAMES }, ($, e, next) => {
+    heldKey = e.element
+
     const isListed =
       model.placement === 'inline' && model.dialogView === 'list' && host
 
@@ -1647,6 +1906,26 @@ export function register(on: On) {
     return {}
   })
 
+  on(
+    'ui.key',
+    { requestId: Names.PANE_ID, key: ['left', 'right'] },
+    ($, e, next) => {
+      const { repositories } = model
+      const isBound = e.ctrl || e.meta || e.shift || e.action !== undefined
+
+      if (!host || repositories.length === 0 || isBound) {
+        return next(e)
+      }
+
+      const shownAt = repositories.findIndex(one => one.isShown)
+      const step = e.key === 'left' ? repositories.length - 1 : 1
+
+      actionsOf(host).chooseRepository((shownAt + step) % repositories.length)
+
+      return {}
+    },
+  )
+
   on('command.run', { command: ['clear', 'resume'] }, async ($, e, next) => {
     const result = await next(e)
 
@@ -1661,19 +1940,20 @@ export function register(on: On) {
       await closePane(host).catch(() => undefined)
     }
 
-    unpin()
+    if (!isKeptOpen && elsewhere !== null) {
+      turnTo(null)
+    }
+
+    ownBackend = null
+    chosenRoot = null
+    editedFolders.clear()
+    leaveRepository()
+    disarm(host)
     hasAutoOpened = false
     isAutoOpenPending = false
     isOpenAskKept = false
     hasRestoredEdits = false
-    bodyStamp = null
-    bodyBase = null
-    bodyLoads.clear()
-    pressed = null
-    disarm(host)
     turns = []
-    picks += 1
-    wanted = null
     model = PaneState.afterNewSession(model)
 
     sessionStartMs =
@@ -1705,6 +1985,12 @@ export function register(on: On) {
       result.isError !== true
 
     const hasLanded = isEdit ? hasEdited : Tools.mayHaveWritten(result)
+    const call: unknown = hasEdited ? e : null
+    const edited = isRecord(call) && (call.file_path ?? call.notebook_path)
+
+    if (typeof edited === 'string') {
+      noteEdits([edited])
+    }
 
     if (hasLanded) {
       landed += 1

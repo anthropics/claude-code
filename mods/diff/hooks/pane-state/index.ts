@@ -1,5 +1,6 @@
 export * from './after-fetch'
 export * from './after-new-session'
+export * from './after-repository-pick'
 export * from './base-mode-of'
 export * from './bodies'
 export * from './denied-count-of'

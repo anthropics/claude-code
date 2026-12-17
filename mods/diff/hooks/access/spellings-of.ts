@@ -14,7 +14,7 @@ export function spellingsOf(
   file: NamedFile,
   roots: readonly string[],
 ): string[] {
-  const { path, renamedFrom, isTurnFile } = file
+  const { path, renamedFrom, isTurnFile, under } = file
 
   if (isTurnFile && ABSOLUTE.test(path)) {
     return [path]
@@ -24,7 +24,7 @@ export function spellingsOf(
 
   return [
     ...(isTurnFile ? [path] : []),
-    ...roots.flatMap(root =>
+    ...(under === undefined ? roots : [under]).flatMap(root =>
       names.map(name => `${root.replace(/[\\/]$/, '')}/${name}`),
     ),
   ]

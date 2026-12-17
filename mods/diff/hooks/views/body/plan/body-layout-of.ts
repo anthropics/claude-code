@@ -6,8 +6,8 @@ import Segments from './segments'
  * The docked pane's scrolling body laid out under its pinned rows: the
  * segments and their rows, the window's rows, the files' and list's rows.
  *
- * The pinned rows are counted as sidebarPane draws them (header, base or
- * turn line, todo bar, list block); read from the box last drawn (`place`),
+ * The pinned rows are counted as sidebarPane draws them (repositories, header,
+ * base or turn line, todo bar, list block); read from the box last drawn (`place`),
  * so before any draw the window shows nothing and the top stays 0.
  *
  * @param model the pane's state
@@ -35,7 +35,10 @@ export function bodyLayoutOf(
     : Number(isListed)
 
   const headRows =
-    1 + Number(plan.line !== null) + (model.todos.total > 0 ? 2 : 0)
+    1 +
+    Number(model.repositories.length > 0) +
+    Number(plan.line !== null) +
+    (model.todos.total > 0 ? 2 : 0)
 
   const tops = new Map<string, number>()
 

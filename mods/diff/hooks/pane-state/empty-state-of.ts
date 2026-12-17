@@ -15,25 +15,26 @@ import type { PaneModel } from './pane-model'
  * @returns the empty state, or null
  */
 export function emptyStateOf(
-  model: Pick<PaneModel, 'data' | 'words' | 'unknownReason'>,
+  model: Pick<PaneModel, 'data' | 'words' | 'unknownReason' | 'repositories'>,
   filesCount: number,
 ): EmptyState | null {
   const { data, words, unknownReason } = model
 
   if (!data) {
     const why = unknownReason === null ? '' : ` (${unknownReason})`
+    const next = words.unreadHint ?? 'it will retry on the next change'
 
     return {
       headline: 'Diff unavailable',
-      hint:
-        `Couldn't read the ${words.diffCommand}${why} — it will retry on ` +
-        'the next change',
+      hint: `Couldn't read the ${words.diffCommand}${why} — ${next}`,
     }
   }
 
   if (filesCount > 0) {
     return null
   }
+
+  const hint = model.repositories.length > 0 ? 'Pick another repository' : null
 
   if (data.isUntrackedWithheld) {
     return {
@@ -51,12 +52,12 @@ export function emptyStateOf(
 
   switch (data.mode) {
     case 'uncommitted':
-      return { headline: 'No uncommitted changes', hint: null }
+      return { headline: 'No uncommitted changes', hint }
     case 'branch':
       if (data.source.kind === 'branch') {
         return {
           headline: `No changes vs ${data.source.baseBranch}`,
-          hint: null,
+          hint,
         }
       }
 
@@ -67,6 +68,6 @@ export function emptyStateOf(
           data.source.base,
       }
     case 'session':
-      return { headline: 'No changes this session', hint: null }
+      return { headline: 'No changes this session', hint }
   }
 }

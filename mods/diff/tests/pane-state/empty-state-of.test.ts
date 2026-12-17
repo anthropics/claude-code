@@ -25,7 +25,12 @@ describe('empty-state-of', () => {
 
   const emptyOf = (data: Git.DiffData | null, filesCount: number) =>
     PaneState.emptyStateOf(
-      { data, words: Git.GIT_WORDS, unknownReason: null },
+      {
+        data,
+        words: Git.GIT_WORDS,
+        unknownReason: null,
+        repositories: [],
+      },
       filesCount,
     )
 

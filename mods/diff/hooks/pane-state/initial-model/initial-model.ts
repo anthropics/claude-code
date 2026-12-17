@@ -21,6 +21,7 @@ export const INITIAL_MODEL: PaneModel = Object.freeze({
   isNoiseShown: false,
   isPreSessionShown: false,
   source: Object.freeze({ kind: 'current' }),
+  repositories: Object.freeze([]),
   turns: Object.freeze([]),
   bodies: NO_BODIES,
   todos: Object.freeze({ done: 0, total: 0 }),

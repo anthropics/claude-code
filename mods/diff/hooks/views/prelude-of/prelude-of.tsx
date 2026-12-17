@@ -21,10 +21,7 @@ import Sections from '../sections'
  */
 export function preludeOf(
   kit: Kit,
-  model: Pick<
-    PaneState.PaneModel,
-    'isOutsideRepository' | 'data' | 'hasSettled' | 'source' | 'turns'
-  >,
+  model: PaneState.PaneModel,
 ): RenderElement | null {
   const { Box } = kit.ui
   const isLoading = model.data === null && !model.hasSettled
@@ -33,9 +30,21 @@ export function preludeOf(
     <Box>{Sections.dimNote(kit, Names.NOT_IN_REPOSITORY_TEXT)}</Box>
   )
 
+  /**
+   * A dialog has no pickers yet: its ring would stand on one, not on a file.
+   */
+  const isDocked = model.placement === 'dock'
+
   const loadingOf = (): RenderElement =>
     messagePaneOf(kit, {
-      top: [Sections.headerView(kit, null, null)],
+      top: Sections.present([
+        isDocked ? Sections.repositoryRow(kit, model) : null,
+        Sections.headerView(
+          kit,
+          null,
+          isDocked ? Sections.sourcePicker(kit, model) : null,
+        ),
+      ]),
       message: ['Loading diff…'],
       earlier: null,
     })

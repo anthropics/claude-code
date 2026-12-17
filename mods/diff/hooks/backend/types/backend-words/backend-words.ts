@@ -16,6 +16,8 @@ export type BackendWords = {
    */
   diffCommand: string
 
+  unreadHint?: string
+
   /**
    * The program that lists untracked files: `git`.
    */

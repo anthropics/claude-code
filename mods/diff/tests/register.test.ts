@@ -3150,6 +3150,640 @@ describe('register', () => {
     })
   })
 
+  describe('in several repositories', () => {
+    const ROOTS = [
+      '/work',
+      '/apis/billing',
+      '/apis/mail',
+      '/old/mail',
+      '/link',
+      '/main',
+      ...Array.from({ length: 40 }, (_, at) => `/many/r${at + 1}`),
+    ]
+
+    /**
+     * /main is the main copy of /work.
+     */
+    function withAdded(
+      on: On,
+      added: readonly string[],
+      script?: Readonly<Record<string, string>>,
+      beneath?: Fixtures.Beneath,
+    ) {
+      const session = {
+        added,
+        root: '/work',
+        gone: [] as string[],
+        unknown: '',
+        isSlow: false,
+      }
+
+      on('state.get', { plugin: 'engine', key: 'rules' }, () => ({
+        value: {
+          value: {
+            rules: [],
+            directories: session.added.map(path => ({
+              path,
+              source: 'session',
+            })),
+          },
+          version: 1,
+        },
+      }))
+
+      const isTop = (path: string) =>
+        ROOTS.includes(path) && !session.gone.includes(path)
+
+      on('fs.stat', async (_engine, e, next) => {
+        const isMark = e.path.endsWith('/.git') && isTop(e.path.slice(0, -5))
+
+        if (e.path === '/dead') {
+          await world.clock.sleep(Limits.CHECK_TIMEOUT_MS * 9)
+        }
+
+        return e.resolve
+          ? next(e)
+          : isMark
+            ? { value: { kind: 'dir', size: 0, mtimeMs: 0, isLink: false } }
+            : { deny: 'ENOENT' }
+      })
+
+      on('vcs.detect', (_engine, e) =>
+        isTop(e.path)
+          ? {
+              ...Fixtures.ACME_COPY,
+              vcs: 'git',
+              root: e.path,
+              mainRoot: '/main',
+            }
+          : null,
+      )
+
+      on('vcs.diff', async () => {
+        if (session.isSlow) {
+          await world.clock.sleep(Fixtures.SLOW_DIFF_MS)
+        }
+
+        const patch = '@@ -1 +1 @@\n-was\n+is\n'
+
+        return session.unknown === ''
+          ? {
+              base: 'HEAD',
+              files: [Fixtures.acmeFileOf('other.ts', { patch })],
+            }
+          : { unknown: session.unknown }
+      })
+
+      on('session.root', () => ({ value: session.root }))
+      on('fs.list', (_engine, e) => ({
+        value: ROOTS.filter(one => one.startsWith(`${e.path}/`)).map(
+          (one): FsEntry => ({
+            name: one.slice(e.path.length + 1),
+            kind: 'dir',
+            size: 0,
+            mtimeMs: 0,
+            isLink: false,
+          }),
+        ),
+      }))
+
+      on('tool.call', () => ({ result: 'done' }))
+      on('command.run', { command: ['clear', 'resume'] }, () => ({}))
+
+      const world = Fixtures.inRepository(on, script, beneath)
+
+      return { session, world }
+    }
+
+    async function opened(
+      $: Engine,
+      world: ReturnType<typeof withAdded>['world'],
+    ) {
+      await $.command.run(Fixtures.DIFF)
+      await world.clock.advance(Fixtures.SETTLE_MS)
+
+      const ui = await $.ui.mount({
+        ...Fixtures.PANE,
+        plugin: 'diff',
+        surface: 'terminal',
+      })
+
+      async function tabsFrom(at: number): Promise<string[]> {
+        const tab = await ui.find({ key: `repository ${at}` })
+
+        if (!tab) {
+          return []
+        }
+
+        const drawn = await ui.find({ type: 'Text', text: tab.text })
+        const mark = drawn?.props.inverse === true ? '*' : ''
+
+        return [`${tab.text.trim()}${mark}`, ...(await tabsFrom(at + 1))]
+      }
+
+      async function names() {
+        await ui.redraw()
+
+        return tabsFrom(0)
+      }
+
+      return {
+        drawn: async () => {
+          await ui.redraw()
+
+          return Fixtures.textOf(await ui.drawn())
+        },
+        names,
+        pick: async (name: string) => {
+          const at = (await names()).indexOf(name)
+
+          await $.ui.press({ plugin: 'diff', key: `repository ${at}` })
+          await world.clock.advance(Fixtures.SETTLE_MS)
+        },
+      }
+    }
+
+    test('a folder added while the pane is open is offered', async ($, on) => {
+      const { session, world } = withAdded(on, [])
+
+      await $.session.start(Fixtures.SESSION)
+
+      const pane = await opened($, world)
+
+      expect(await pane.names(), 'one repository, no picker').toEqual([])
+
+      session.added = ['/work/docs', '/tmp/notes', '/apis/billing']
+      await world.clock.advance(Limits.HEAD_POLL_MS)
+
+      expect(await pane.names()).toEqual(['work*', 'billing'])
+
+      await pane.pick('billing')
+
+      expect(await pane.names()).toEqual(['work', 'billing*'])
+      expect(await pane.drawn()).toContain('other.ts')
+      expect(await pane.drawn()).not.toContain('app.ts')
+
+      await pane.pick('work')
+
+      expect(await pane.drawn()).toContain('app.ts')
+
+      expect(
+        world.runs.filter(run => Fixtures.jsonOf(run).includes('/apis')),
+        'no git of its own runs in another repository',
+      ).toEqual([])
+
+      expect(
+        world.runs.filter(run => run.argv.includes('--show-toplevel')),
+        'the first is not looked for again',
+      ).toHaveLength(1)
+    })
+
+    test('nothing but added folders is, and not once taken back', async ($, on) => {
+      const { session, world } = withAdded(
+        on,
+        ['/work/docs', '/old/mail', '/link', '/main', '/apis/mail'],
+        undefined,
+        { landingOf: path => path.replace('/link', '/work') },
+      )
+
+      await $.session.start(Fixtures.SESSION)
+
+      const pane = await opened($, world)
+
+      await $.tool.call({ tool: 'Edit', file_path: '/apis/billing/tax.ts' })
+      await world.clock.advance(Fixtures.SETTLE_MS)
+
+      expect(await pane.names(), 'namesakes told apart').toEqual([
+        'work*',
+        'old/mail',
+        'apis/mail',
+      ])
+
+      session.added = []
+      await world.clock.advance(Limits.HEAD_POLL_MS)
+
+      expect(await pane.names()).toEqual([])
+    })
+
+    test('one that is gone says so, and gives way once left', async ($, on) => {
+      const { session, world } = withAdded(on, ['/apis/billing'])
+
+      await $.session.start(Fixtures.SESSION)
+
+      const pane = await opened($, world)
+
+      session.gone = ['/apis/billing']
+      await pane.pick('billing')
+
+      expect(await pane.drawn()).toContain('(the repository is gone)')
+
+      await pane.pick('work')
+
+      expect(await pane.drawn()).toContain('app.ts')
+      expect(await pane.names()).toEqual([])
+    })
+
+    test('a folder that does not answer holds up nothing', async ($, on) => {
+      const { session, world } = withAdded(on, ['/dead'])
+
+      await $.session.start(Fixtures.SESSION)
+
+      const pane = await opened($, world)
+
+      expect(await pane.drawn()).toContain('app.ts')
+
+      session.added = ['/apis/billing']
+      await $.tool.call({ tool: 'Bash', command: 'make' })
+      await world.clock.advance(Fixtures.SETTLE_MS)
+      await world.clock.advance(Limits.CHECK_TIMEOUT_MS)
+
+      expect(await pane.names(), 'nor undoes what came after').toEqual([
+        'work*',
+        'billing',
+      ])
+    })
+
+    test('a Read rule holds where it is, and there alone', async ($, on) => {
+      const denied = { path: '/work/other.ts' }
+
+      const { world } = withAdded(on, ['/apis/billing'], undefined, {
+        readOf: path => (path === denied.path ? 'deny' : 'allow'),
+      })
+
+      await $.session.start(Fixtures.SESSION)
+
+      const pane = await opened($, world)
+
+      await pane.pick('billing')
+
+      expect(await pane.drawn()).toContain('other.ts')
+
+      denied.path = '/apis/billing/other.ts'
+      await $.tool.call({ tool: 'Bash', command: 'make' })
+      await world.clock.advance(Fixtures.SETTLE_MS)
+
+      expect(await pane.drawn()).toContain('1 read-denied')
+      expect(await pane.drawn()).not.toContain('other.ts')
+    })
+
+    test('a repository that may not be read says why', async ($, on) => {
+      const { session, world } = withAdded(on, ['/apis/billing'])
+
+      session.unknown = 'its settings were refused'
+      await $.session.start(Fixtures.SESSION)
+
+      const pane = await opened($, world)
+
+      await pane.pick('billing')
+
+      expect(await pane.drawn()).toContain('Diff unavailable')
+
+      expect(await pane.drawn()).toContain(
+        '(its settings were refused) — if that lasts, run claude in that',
+      )
+
+      await pane.pick('work')
+
+      expect(await pane.drawn()).toContain('app.ts')
+    })
+
+    test('started in none, /diff shows where it is, or an added one', async ($, on) => {
+      const script: Record<string, string> = {}
+      const { session, world } = withAdded(on, ['/apis/billing'], script)
+
+      session.gone = ['/work']
+      await $.session.start({ ...Fixtures.SESSION, cwd: '/parked' })
+
+      const pane = await opened($, world)
+
+      expect(await pane.drawn()).toContain('other.ts')
+
+      await $.ui.press({ plugin: 'diff', key: 'ask:other.ts' })
+      await world.clock.settle()
+      await $.command.run(Fixtures.DIFF)
+      await $.command.run(Fixtures.DIFF)
+
+      expect(await pane.drawn(), 'closed and opened').toContain('asked ✓')
+
+      session.root = '/apis/mail'
+      await $.tool.call({ tool: 'Bash', command: 'make' })
+      await world.clock.advance(Fixtures.SETTLE_MS)
+
+      expect(await pane.names()).toEqual(['billing*', 'mail'])
+
+      Object.assign(script, Fixtures.REPOSITORY)
+      await $.command.run(Fixtures.DIFF)
+      await $.command.run(Fixtures.DIFF)
+      await world.clock.advance(Fixtures.SETTLE_MS)
+
+      expect(await pane.drawn(), 'after a git init there').toContain('app.ts')
+    })
+
+    test('started above repositories, /diff shows those below', async ($, on) => {
+      const { session, world } = withAdded(on, ['/old/mail'], {})
+
+      // As in the Desktop app, which moves a session that it started early.
+      session.root = '/apis'
+      await $.session.start({ ...Fixtures.SESSION, cwd: '/parked' })
+
+      await $.tool.call({
+        tool: 'Edit',
+        file_path: '/apis/mail/send/mail.ts',
+        agentId: 'a-subagent',
+      })
+
+      const pane = await opened($, world)
+
+      expect(await pane.drawn()).toContain('other.ts')
+
+      expect(await pane.names(), 'added, edited, others').toEqual([
+        'old/mail*',
+        'apis/mail',
+        'billing',
+      ])
+    })
+
+    test('and keeps their order as Claude edits, until closed', async ($, on) => {
+      const { session, world } = withAdded(on, [], {})
+
+      session.root = '/apis'
+      await $.session.start({ ...Fixtures.SESSION, cwd: '/apis' })
+
+      const pane = await opened($, world)
+
+      await $.tool.call({ tool: 'Edit', file_path: '/apis/mail/mail.ts' })
+      await world.clock.advance(Fixtures.SETTLE_MS)
+
+      expect(await pane.names()).toEqual(['billing*', 'mail'])
+
+      await $.command.run(Fixtures.DIFF)
+      await $.command.run(Fixtures.DIFF)
+
+      expect(await pane.names()).toEqual(['mail*', 'billing'])
+    })
+
+    test('it opens again on a picked one, until /clear', async ($, on) => {
+      const { session, world } = withAdded(on, [], {})
+
+      session.root = '/apis'
+      await $.session.start({ ...Fixtures.SESSION, cwd: '/apis' })
+
+      const pane = await opened($, world)
+
+      await pane.pick('mail')
+      await $.command.run(Fixtures.DIFF)
+      await $.command.run(Fixtures.DIFF)
+
+      expect(await pane.names()).toEqual(['billing', 'mail*'])
+
+      await $.command.run(Fixtures.DIFF)
+      await $.command.run(Fixtures.CLEAR)
+      await $.command.run(Fixtures.DIFF)
+
+      expect(await pane.names()).toEqual(['billing*', 'mail'])
+
+      await $.command.run(Fixtures.DIFF)
+      await $.command.run(Fixtures.CLEAR)
+      await $.tool.call({ tool: 'Edit', file_path: '/apis/mail/mail.ts' })
+      await $.command.run(Fixtures.DIFF)
+
+      expect(await pane.names()).toEqual(['mail*', 'billing'])
+    })
+
+    test('of too many, added, edited and picked ones are listed', async ($, on) => {
+      const { session, world } = withAdded(on, [], {})
+
+      session.root = '/many'
+      await $.session.start({ ...Fixtures.SESSION, cwd: '/many' })
+      await opened($, world)
+      await $.ui.select({ plugin: 'diff', key: 'repository', value: '30' })
+      await world.clock.advance(Fixtures.SETTLE_MS)
+
+      session.added = ['/apis/billing']
+      await $.tool.call({ tool: 'Edit', file_path: '/many/r40/app.ts' })
+      await world.clock.advance(Fixtures.SETTLE_MS)
+
+      const drawn = Fixtures.jsonOf(await $.ui.render(Fixtures.PANE))
+
+      expect(drawn).toContain('"billing"')
+      expect(drawn).toContain('"r40"')
+      expect(drawn).not.toContain('"r39"')
+
+      await $.command.run(Fixtures.DIFF)
+      await $.command.run(Fixtures.DIFF)
+
+      expect(Fixtures.jsonOf(await $.ui.render(Fixtures.PANE))).toContain(
+        '"r31"',
+      )
+    })
+
+    test('in the home folder, edited ones alone', async ($, on) => {
+      const { session, world } = withAdded(
+        on,
+        [],
+        {},
+        { env: { HOME: '/apis' } },
+      )
+
+      session.root = '/apis'
+      await $.session.start({ ...Fixtures.SESSION, cwd: '/apis' })
+
+      const before = await $.command.run(Fixtures.DIFF)
+
+      await $.tool.call({
+        tool: 'Edit',
+        file_path: '/apis/billing/.claude/a.md',
+      })
+
+      await $.tool.call({ tool: 'Edit', file_path: '/apis/mail/mail.ts' })
+
+      const pane = await opened($, world)
+
+      expect(before.text).toContain("isn't in a git repository")
+      expect(await pane.drawn()).toContain('other.ts')
+      expect(await pane.names(), "Claude's own notes aside").toEqual([])
+    })
+
+    test('each keeps its own base, and a file asked about stays', async ($, on) => {
+      const { world } = withAdded(on, ['/apis/billing'], undefined, {
+        stored: { 'base:/apis/billing': 'uncommitted' },
+      })
+
+      on('prompt.submit', ($, e) => ({ text: e.text, context: e.context }))
+      await $.session.start(Fixtures.SESSION)
+
+      const pane = await opened($, world)
+      const before = await pane.drawn()
+
+      await $.ui.press({ plugin: 'diff', key: 'ask:app.ts' })
+      await pane.pick('billing')
+
+      expect(await pane.drawn()).toContain('uncommitted')
+
+      await pane.pick('work')
+
+      expect(await pane.drawn()).toBe(before.replace('ask', 'asked ✓'))
+
+      expect(
+        Fixtures.jsonOf(await $.prompt.submit(Fixtures.typedPromptOf('why?'))),
+      ).toContain('the diff of app.ts from')
+    })
+
+    test('a base read late is dropped once another is picked', async ($, on) => {
+      on('store.get', { key: 'base:/apis/billing' }, async ($, e, next) => {
+        await world.clock.sleep(Fixtures.SLOW_DIFF_MS)
+
+        return next(e)
+      })
+
+      const { world } = withAdded(on, ['/apis/billing'], undefined, {
+        stored: { 'base:/apis/billing': 'uncommitted' },
+      })
+
+      await $.session.start(Fixtures.SESSION)
+
+      const pane = await opened($, world)
+      const before = await pane.drawn()
+
+      await pane.pick('billing')
+      await pane.pick('work')
+      await world.clock.advance(Fixtures.SLOW_DIFF_MS)
+
+      expect(await pane.drawn()).toBe(before)
+    })
+
+    test('/clear under a closed pane goes back to the first', async ($, on) => {
+      const { world } = withAdded(on, ['/apis/billing'])
+
+      await $.session.start(Fixtures.SESSION)
+
+      const pane = await opened($, world)
+
+      await pane.pick('billing')
+      await $.command.run(Fixtures.DIFF)
+      await $.command.run(Fixtures.CLEAR)
+      await $.command.run(Fixtures.DIFF)
+      await world.clock.advance(Fixtures.SETTLE_MS)
+
+      expect(await pane.drawn()).toContain('app.ts')
+      expect(await pane.drawn()).not.toContain('other.ts')
+    })
+
+    test('of two quick picks the last one shows', async ($, on) => {
+      const { session, world } = withAdded(on, ['/apis/billing'])
+
+      await $.session.start(Fixtures.SESSION)
+
+      const pane = await opened($, world)
+
+      session.isSlow = true
+      await pane.pick('billing')
+      await $.tool.call({ tool: 'Bash', command: 'make' })
+      await world.clock.advance(Fixtures.SETTLE_MS)
+
+      expect(await pane.drawn()).toContain('Loading diff')
+
+      await pane.pick('work')
+
+      expect(await pane.drawn(), 'with no wait for the slow one').toContain(
+        'app.ts',
+      )
+
+      await pane.pick('billing')
+      await world.clock.advance(Fixtures.SLOW_DIFF_MS / 2)
+
+      expect(await pane.drawn()).toContain('Loading diff')
+
+      await world.clock.advance(Fixtures.SLOW_DIFF_MS * 4)
+
+      expect(await pane.drawn()).toContain('other.ts')
+    })
+
+    test('a slow read is dropped once another is picked', async ($, on) => {
+      const slow = { isOn: false }
+
+      const { session, world } = withAdded(on, ['/apis/billing'], undefined, {
+        messages: async () => {
+          if (slow.isOn) {
+            await world.clock.sleep(Fixtures.SLOW_DIFF_MS)
+          }
+
+          return []
+        },
+      })
+
+      await $.session.start(Fixtures.SESSION)
+
+      const pane = await opened($, world)
+
+      slow.isOn = true
+      await $.tool.call({ tool: 'Bash', command: 'make' })
+      await world.clock.advance(Fixtures.SETTLE_MS)
+      slow.isOn = false
+      session.isSlow = true
+      await pane.pick('billing')
+      await world.clock.advance(Fixtures.SLOW_DIFF_MS / 2)
+
+      expect(await pane.drawn()).not.toContain('app.ts')
+
+      await world.clock.advance(Fixtures.SLOW_DIFF_MS * 4)
+
+      expect(await pane.drawn()).toContain('other.ts')
+    })
+
+    test('a Read rule holds if its tab is left and picked during a read', async ($, on) => {
+      const slow = { isOn: false }
+
+      const { world } = withAdded(on, ['/apis/billing'], undefined, {
+        messages: async () => {
+          await (slow.isOn && world.clock.sleep(Fixtures.SLOW_DIFF_MS))
+
+          return []
+        },
+        readOf: async path => {
+          await (slow.isOn && world.clock.sleep(Fixtures.SETTLE_MS / 2))
+
+          return path === '/work/app.ts' ? 'deny' : 'allow'
+        },
+      })
+
+      await $.session.start(Fixtures.SESSION)
+
+      const pane = await opened($, world)
+
+      slow.isOn = true
+      await $.tool.call({ tool: 'Bash', command: 'make' })
+      await world.clock.advance(Fixtures.SETTLE_MS)
+      await pane.pick('billing')
+      await world.clock.advance(Fixtures.SLOW_DIFF_MS / 2)
+      await pane.pick('work')
+
+      expect(await pane.drawn()).not.toContain('app.ts')
+
+      await world.clock.advance(Fixtures.SLOW_DIFF_MS * 4)
+
+      expect(await pane.drawn()).toContain('1 read-denied')
+    })
+
+    test('ask names a file of another repository whole', async ($, on) => {
+      const { world } = withAdded(on, ['/apis/billing'])
+
+      on('prompt.submit', ($, e) => ({ text: e.text, context: e.context }))
+      await $.session.start(Fixtures.SESSION)
+
+      const pane = await opened($, world)
+
+      await pane.pick('billing')
+      await pane.drawn()
+      await $.ui.press({ plugin: 'diff', key: 'ask:other.ts' })
+      await world.clock.settle()
+
+      expect(
+        Fixtures.jsonOf(await $.prompt.submit(Fixtures.typedPromptOf('why?'))),
+      ).toContain('the diff of /apis/billing/other.ts from')
+    })
+  })
+
   describe('open-outcome-of', () => {
     test('placed: a placed pane, and an engine that resolves nothing', () => {
       expect(OpenOutcome.openOutcomeOf({ isPlaced: true })).toBe('placed')

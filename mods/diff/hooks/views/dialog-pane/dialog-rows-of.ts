@@ -5,7 +5,7 @@ import { dialogWindowOf } from './dialog-window-of'
 
 /**
  * The rows the dialog's content takes as dialogPane draws it, for the
- * `rows` an inline open asks for: title, blank, count, picker, body, hints.
+ * `rows` an inline open asks for: title, blank, count, pickers, body, hints.
  *
  * The body is the message line, the list's window with its `more files`
  * rows, or the file's name, rule and hunk lines (their wraps not counted:
@@ -19,6 +19,9 @@ export function dialogRowsOf(model: PaneState.PaneModel): number {
 
   const hasCount =
     PaneState.pickedTurnOf(model) !== undefined || model.data !== null
+
+  const pickerRows =
+    Number(model.turns.length > 0) + Number(model.repositories.length > 0)
 
   const isPaged = entries.length > Limits.MAX_VISIBLE_FILES
   const picked = entries.find(entry => entry.path === model.selectedPath)
@@ -40,7 +43,5 @@ export function dialogRowsOf(model: PaneState.PaneModel): number {
   const listRows = isEmpty ? 1 : listed + (isPaged ? 2 : 0)
   const bodyRows = isDetail ? 2 + Math.max(1, lines) : listRows
 
-  return (
-    2 + Number(hasCount) + Number(model.turns.length > 0) + 2 + bodyRows + 1
-  )
+  return 2 + Number(hasCount) + pickerRows + 2 + bodyRows + 1
 }

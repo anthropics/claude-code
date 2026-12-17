@@ -16,6 +16,7 @@ import { present } from './present'
  *
  * The pickers sit where the built-in draws its close mark, so every row
  * below lands where the built-in's does; this pane's mark is the engine's.
+ * On a terminal an open picker lists its options below, and grows the line.
  *
  * @param kit the drawing's kit: its elements, and whether to show the close
  *   hint before the pickers, with or without a count
@@ -64,8 +65,10 @@ export function headerView(
     <Box flexGrow={1} />
   )
 
+  const size = kit.isTerminal ? { minHeight: 1, flexShrink: 0 } : { height: 1 }
+
   return (
-    <Box flexDirection="row" height={1}>
+    <Box flexDirection="row" {...size}>
       {present([totals && countOf(totals), gap, controls])}
     </Box>
   )

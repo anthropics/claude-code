@@ -25,8 +25,8 @@ const seenOf = (text: string) => text.replace(UNSEEN, '')
  * @returns the backend, or null where no hook answers for the system
  */
 export async function vcsBackendOf(
-  host: BackendHost,
-  copy: VcsWorkingCopy,
+  host: Omit<BackendHost, 'run'>,
+  copy: Pick<VcsWorkingCopy, 'vcs' | 'root' | 'revision' | 'defaultBranch'>,
 ): Promise<Backend | null> {
   const repository = { toplevel: copy.root }
 

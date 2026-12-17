@@ -7,11 +7,13 @@ import type { Repository } from '../../../git/types/repository/repository'
 import type { BackendWords } from '../backend-words'
 
 /**
- * The version-control system behind the pane, pinned once per session: its
- * working tree, what it compares, how it words them, and the pane's reads.
+ * The version-control system behind the pane, pinned until a `/clear` or a
+ * pick of another repository: its working tree, what it compares, how it words
+ * them, and the pane's reads.
  *
- * Git is the plugin's own backend; any other system is read through
- * `$.vcs`, or through a probe a host installed for it (backendOf).
+ * Git is the plugin's own backend in the repository the session started in; any
+ * other repository or system is read through `$.vcs`, or through a probe a host
+ * installed for it (backendOf).
  */
 export type Backend = {
   /**

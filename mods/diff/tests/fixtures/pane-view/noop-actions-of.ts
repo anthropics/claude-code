@@ -13,5 +13,6 @@ export const noopActionsOf = (): Views.PaneActions => ({
   scrollList: noop,
   cycleBase: noop,
   chooseSource: noop,
+  chooseRepository: noop,
   toggleAsk: noop,
 })

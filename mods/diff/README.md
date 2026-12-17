@@ -75,8 +75,23 @@ Files that changed before the session started
 (by their timestamp, among the paths already dirty when the pane first
 read the repository), and noise (lockfiles, generated and test files), are
 listed apart and folded until asked for; a rename lists as git prints it.
-Outside a git repository `/diff` says so and opens nothing; it still closes
-a pane that is open.
+Where the session has no git repository `/diff` says so and opens nothing; it
+still closes a pane that is open.
+
+A session has the repository it started in and those of the folders added to it
+(`/add-dir`, `--add-dir`), but Claude Code doesn't count a folder as added when
+the session can reach it already. One that started in no repository also has
+those below its folder: where Claude edited files, then any right inside it,
+unless that is the person's home folder. With more than one, the pane has a tab
+for each at its top, or a menu where their names don't fit. A click shows a
+repository, and so do the left and right arrows while the pane has the keyboard.
+A turn's edits are those of all repositories, so no tab is marked over them.
+
+The pane runs git itself only in the repository the session started in, as git
+obeys a repository's own settings, which can start other programs. It reads any
+other through `$.vcs.diff`. That refuses some, such as one that the person hasn't
+trusted if its settings are unusual or commands run in a sandbox.
+The pane then says `Diff unavailable`, with the reason.
 
 Where a mod's `vcs.detect` hook names a system other than git and a
 `vcs.diff` hook answers for it, the pane reads that system under the same
@@ -132,8 +147,8 @@ only on its first ask: later asks hold until the wait ends, and then one runs.
 
 As in the built-in panel, files under a `Read` deny rule are left out and
 counted as read-denied; files whose rules can't be checked are left out too
-and counted as not shown. Ask attaches the project's own files; for another
-it says that it can't be attached.
+and counted as not shown. Ask attaches the files of the repository shown; for
+one that may lie elsewhere it says that it can't be attached.
 
 `hooks/register.ts` is the module; everything under `hooks/` is its parts.
 
@@ -143,12 +158,13 @@ it says that it can't be attached.
 | --- | --- |
 | `session.start` | Binds the engine once and registers `/diff` (a session where another `/diff` is listed leaves the plugin idle); asks `vcs.detect` for the git root its directory is under and keeps it through `/clear` and `/resume` (the directory itself where none is named); runs no git, as `/diff` or the first edit pins the repository there when it comes; off its dispatch, reads the transcript, and for a resumed session whose turns edited opens the pane as the first edit would. |
 | `ui.render` of `PromptHint` | Reads the terminal's width and whether its layout docks a pane, which decide whether the first edit opens the pane. |
-| `ui.render` of `Pane` | Draws the pane: docked, the header, base line, source picker, file list and toggles over the window of hunks; inline, the dialog. |
+| `ui.render` of `Pane` | Draws the pane: docked, the repositories' tabs, header, base line, source picker, file list and toggles over the window of hunks; inline, the dialog. |
 | `command.run` of `diff` | Pins the repository when none is and the pane is closed, opens or closes the pane (focused and closing on Escape without the fullscreen layout), says which, and remembers the choice; a run that starts before the last one has finished does nothing. |
 | `ui.close` of the pane | Backs out of the dialog's detail view instead of closing; else remembers the person's close as `/diff`'s. |
 | `ui.scroll` of the pane | Docked, moves the hunks under the pinned header and list (three rows a wheel tick, a page a page key), or the list when the wheel is over it, and keeps the engine's window still. |
 | `ui.focus` in the pane | In the dialog's list, selects the file the ring lands on, re-centres the five rows on it, and lands the ring where that row now sits. |
-| `command.run` of `clear`, `resume` | Forgets the session's state, the pinned repository with it. `/resume` closes the pane; `/clear` leaves an open pane up and reads afresh. |
+| `ui.key` of the left and right arrows in the pane | Shows the session's previous or next repository. |
+| `command.run` of `clear`, `resume` | Forgets the session's state, the pinned repository with it. `/resume` closes the pane; `/clear` leaves an open pane up and reads the repository it shows afresh. |
 | `tool.call` of `Edit`, `Write`, `NotebookEdit` | After an edit that landed (not refused, not failed), refreshes an open pane. The main loop's first such edit pins the repository and asks to open the pane if the terminal has the room and checkpointing is on; after an ask that did not open it, any edit that lands asks again. |
 | `tool.call` of `Bash`, `PowerShell` | After a command that was not refused, failed and interrupted ones too, refreshes an open pane; after an ask that did not open the pane, also asks to open it. |
 | `turn.complete` | At the end of a main-loop turn with the pane seen, has the next poll ask another system's `revision` anew. |
@@ -157,11 +173,12 @@ it says that it can't be attached.
 ## What it calls on `$`
 
 `clock.after`, `clock.every`, `clock.now`, `command.register`, `env.get`
-(`CLAUDE_CODE_DISABLE_FILE_CHECKPOINTING`), `fs.list`, `fs.read`, `fs.stat`,
-`process.run` (git, read-only), `session.cwd`, `session.id`,
-`session.messages`, `settings.read`, `store.get`, `store.set`,
-`telemetry.log`, `telemetry.mark`, `tool.check` (`Read`, `Grep`, `Glob`),
-`ui.close`, `ui.invalidate`, `ui.log`, `ui.open`, `ui.resolve`, `ui.status`,
+(`CLAUDE_CODE_DISABLE_FILE_CHECKPOINTING`, `HOME`), `fs.list`, `fs.read`,
+`fs.stat`, `process.run` (git, read-only), `session.cwd`, `session.id`,
+`session.messages`, `session.root`, `settings.read`, `state.get` (the added
+folders, in the engine's `rules`), `store.get`, `store.set`, `telemetry.log`,
+`telemetry.mark`, `tool.check` (`Read`, `Grep`, `Glob`), `ui.close`,
+`ui.focus`, `ui.invalidate`, `ui.log`, `ui.open`, `ui.resolve`, `ui.status`,
 `vcs.detect`, `vcs.diff`.
 
 `$.telemetry` is the telemetry plugin's noun; where it is absent the rows

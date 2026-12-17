@@ -67,6 +67,15 @@ export type Host = {
    */
   cwd: () => Promise<string>
 
+  root: () => Promise<string>
+
+  addedFolders: () => Promise<readonly string[]>
+
+  /**
+   * The person's home folder (`$.env.get`), where the system tells it.
+   */
+  homeFolder: () => Promise<string | undefined>
+
   /**
    * `$.fs.list`: a directory's entries as they stand, links never followed.
    */
@@ -112,6 +121,8 @@ export type Host = {
    * `$.ui.invalidate("ui.render")`: every pane instance draws again.
    */
   invalidate: () => void
+
+  focus: (key: string) => Promise<unknown>
 
   /**
    * `$.ui.status`: the plugin's line under the prompt.
