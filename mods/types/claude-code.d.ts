@@ -19323,7 +19323,7 @@ declare module 'claude-code' {
       hook_event_name: 'Stop';
       stop_hook_active: boolean;
       /**
-       * Text content of the last assistant message before stopping. Avoids the need to read and parse the transcript file.
+       * Text content of the last assistant message before stopping. Avoids the need to read and parse the transcript file. With an output schema and a main agent whose `tools` list omits StructuredOutput, its first line can be the JSON answer.
        */
       last_assistant_message?: string;
       /**
