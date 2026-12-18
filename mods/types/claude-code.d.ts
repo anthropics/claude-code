@@ -2286,7 +2286,7 @@ declare module 'claude-code' {
        * Whether the viewer asked for less motion; false where the surface does
        * not report it. A change calls the function once more.
        *
-       * The terminal's reduce-motion setting or, where it's unset, a Mac's own;
+       * The terminal's reduce-motion setting or, where it's unset, the computer's;
        * on Desktop the app's motion or animation setting, or the system's
        * preference. Timers run on.
        *
