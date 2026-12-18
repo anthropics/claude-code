@@ -19529,7 +19529,7 @@ declare module 'claude-code' {
       agent_transcript_path: string;
       agent_type: string;
       /**
-       * Text content of the last assistant message before stopping. If the subagent ended by reporting through a tool, this is that report instead, as a JSON string for structured output. Avoids the need to read and parse the transcript file.
+       * Text content of the last assistant message before stopping. If the subagent ended by reporting through the SubagentHandback tool, this is that report instead. Avoids the need to read and parse the transcript file.
        */
       last_assistant_message?: string;
       /**
