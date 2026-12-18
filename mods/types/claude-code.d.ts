@@ -13228,7 +13228,7 @@ declare module 'claude-code' {
   export type PromptCacheChange = 'system_prompt_changed' | 'tools_changed' | 'model_changed' | 'fast_mode_changed' | 'cache_scope_or_ttl_changed' | 'betas_changed' | 'effort_changed' | 'thinking_mode_changed' | 'thinking_display_changed' | 'auto_mode_changed' | 'overage_changed' | 'extra_body_changed' | 'defer_loading_changed' | 'messages_rewritten';
 
   /**
-   * The likely cause of a prompt cache miss: what the client changed, else
+   * The likely cause of a prompt cache miss: what the client changed or
    * that the cache had expired, else a guess at the server, else none.
    */
   export type PromptCacheMissCause = PromptCacheChange | 'ttl_expired_5m' | 'ttl_expired_1h' | 'likely_server_side' | 'unknown';
