@@ -1,4 +1,4 @@
-import { describe, expect, test, tier } from 'claude-code/testing'
+import { describe, expect, mock, test, tier } from 'claude-code/testing'
 
 import Hooks from '../hooks'
 import Fixtures from './fixtures'
@@ -119,6 +119,37 @@ describe('register', () => {
       expect(started.toasts).toEqual([])
     },
   )
+
+  for (const isCutOff of [false, true]) {
+    const title = isCutOff
+      ? 'a nested AGENTS.md whose Read was cut off is attached later'
+      : 'a nested AGENTS.md read whole is not attached later'
+
+    test(title, async ($, on) => {
+      const dir = `${Fixtures.SESSION.cwd}/lib`
+      Fixtures.projectOf(
+        on,
+        [Fixtures.ancestorOf(dir, 'AGENTS.md', '# first\n# last\n')],
+        [],
+      )
+      mock.env(on, {})
+      on('session.cwd', () => ({ value: Fixtures.SESSION.cwd }))
+      on('tool.call', () => ({
+        result: {
+          type: 'text',
+          file: isCutOff ? { truncatedByTokenCap: true } : {},
+        },
+      }))
+
+      await $.tool.call({ tool: 'Read', file_path: `${dir}/AGENTS.md` })
+      const { context = [] } = await $.tool.call({
+        tool: 'Read',
+        file_path: `${dir}/index.ts`,
+      })
+
+      expect(context.some(text => text.includes('# last'))).toBe(isCutOff)
+    })
+  }
 
   test('with no telemetry noun the start goes on untouched', async ($, on) => {
     const started = Fixtures.projectOf(

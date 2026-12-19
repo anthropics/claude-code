@@ -236,7 +236,18 @@ export function register(on: On, options: PluginOptions): void {
       ...Files.filesOf(claude),
     ]).filter(file => !sent.has(file.path))
     const attached = fresh.filter(file => !Frames.isFileAt(file, read))
-    const isWholeRead = e.offset === undefined && e.limit === undefined
+    // Read answers a long file with its first page, though no limit was given.
+    const output: unknown = result.result
+    const isCutOff =
+      typeof output === 'object' &&
+      output !== null &&
+      'file' in output &&
+      typeof output.file === 'object' &&
+      output.file !== null &&
+      'truncatedByTokenCap' in output.file &&
+      output.file.truncatedByTokenCap === true
+    const isWholeRead =
+      e.offset === undefined && e.limit === undefined && !isCutOff
 
     for (const file of fresh) {
       const isSent =
