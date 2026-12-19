@@ -104,6 +104,10 @@ export function register(
 
   on('tool.call', { tool: CoreCall.TOOL_NAME }, async ($, e, next) => {
     if (host.isRegulated?.() === true) {
+      await host.askAnew?.()
+    }
+
+    if (host.isRegulated?.() === true) {
       return { deny: CoreCall.WITHHELD_TEXT }
     }
 

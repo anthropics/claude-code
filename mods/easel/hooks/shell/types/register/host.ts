@@ -21,9 +21,14 @@ export type Host = {
   isBatchAwaited?: () => boolean
 
   /**
-   * Whether the organization's policy withholds charts.
+   * Whether charts are withheld, by what the host holds now.
    */
   isRegulated?: () => boolean
+
+  /**
+   * Brings that answer up to date, before a chart call is refused.
+   */
+  askAnew?: () => Promise<void>
 
   /**
    * A note to the model in place of an automatic chart, and whether it is on.
