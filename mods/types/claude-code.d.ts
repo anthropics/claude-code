@@ -3760,8 +3760,8 @@ declare module 'claude-code' {
            */
           play: (clip: AudioClip, options?: PlayOptions) => Promise<void>;
           /**
-           * Speaks `text` with the platform's own synthesizer (`say` on macOS).
-           * Plain text.
+           * Speaks `text` with the platform's own synthesizer (`say` on macOS,
+           * System.Speech on Windows; Linux and WSL have none). Plain text.
            *
            * Utterances are queued among themselves; clips are not. Resolves when
            * the utterance has ended; rejects, naming the cause, when there is no
@@ -8244,10 +8244,12 @@ declare module 'claude-code' {
 
   /**
    * The props of `Image`, every surface's picture leaf: pixels over a box of
-   * cells where the terminal can (kitty and Ghostty, or iTerm2 3.5 and
-   * later for `png` and `rgba` bytes under fullscreen rendering; inside tmux
-   * too, for bytes only, with tmux's `allow-passthrough` and `focus-events`
-   * on), the `alt` elsewhere.
+   * cells where the terminal can (kitty and Ghostty, or WezTerm and iTerm2 3.5
+   * and later for `png` and `rgba` bytes under fullscreen rendering; all but
+   * WezTerm inside tmux too, for bytes only, with tmux's `allow-passthrough` and
+   * `focus-events` on), the `alt` elsewhere, WezTerm on Windows, in WSL or over
+   * SSH included. iTerm2 and WezTerm can leave a box blank while part of it is
+   * out of view.
    *
    * A desktop draws `png` and `rgba` bytes as a still picture, fitted in the box
    * and centred. It draws the `alt` for a `file` or `shm` source, a PNG over
@@ -8278,7 +8280,8 @@ declare module 'claude-code' {
        */
       source: ImageSource;
       /** How many columns wide, 1 to 255, as a Box's `width` counts them; the
-       * terminal scales the picture to fill the box, a desktop keeps its aspect. */
+       * picture is scaled to the box. iTerm2 and a desktop keep its aspect, and
+       * WezTerm does to the nearest cell. */
       columns: number;
       /**
        * How many rows tall, 1 to 255, as a Box's `height` counts them.
@@ -19091,6 +19094,9 @@ declare module 'claude-code' {
       /**
        * The system voice's exact name as the platform lists it (`Samantha`, or the
        * name of a voice you installed). Absent: the synthesizer's default voice.
+       *
+       * On Windows, as System.Speech's `GetInstalledVoices()` lists it
+       * (`Microsoft Zira Desktop`).
        */
       voice?: string;
       /**
@@ -19130,7 +19136,7 @@ declare module 'claude-code' {
    */
   export type SpeakResult = {
       /**
-       * Which synthesizer spoke: `system`, the platform's own (`say` on macOS).
+       * Which synthesizer spoke: `system`, the platform's own.
        */
       via: 'system';
   };
