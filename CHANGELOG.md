@@ -1,5 +1,168 @@
 # Changelog
 
+## 2.1.354
+
+- Added Claude Opus 5.6 (`claude-opus-5-6`), now the default Opus model on most plans and providers — 1M context, $4/$20 per Mtok
+- Added Claude Sonnet 5.6 (`claude-sonnet-5-6`), now the default Sonnet model on most plans and providers — 1M context, $2/$10 per Mtok
+- Changed Opus 5.5 and Sonnet 5.5 picks saved to your account to move to 5.6 (on Enterprise, once an admin allows it); model IDs in settings stay. To go back, use `/model claude-opus-5-5`
+- Changed effort to start at medium on Opus 5.6 and Sonnet 5.6: a level or auto-compact window you saved for Opus 5.5 or Sonnet 5.5 doesn't carry over. Set it again with `/effort` or `/autocompact`
+- On Enterprise plans, Opus 5.6 and Sonnet 5.6 are off at first, and an admin can turn them on. `opus`, `sonnet` and saved 5.5 picks then use them; the default stays on Opus 5.5 for now
+- Opus 5.6 and Sonnet 5.6 aren't available yet on Amazon Bedrock's Mantle endpoint (`bedrock-mantle`)
+- Added fast mode for Opus 5.6 on Google Cloud's Agent Platform (Vertex) and Claude Models on Google Cloud (Anthropic managed)
+- Changed new sessions with fast mode on, in the terminal and VS Code, to stay on Opus 5.5 where Opus 5.6 can't run fast; pick Opus 5.6 in the model menu to switch
+- Changed the default Opus to one that requires data retention, unless your organization is confirmed for zero data retention with it; to stay on Opus 5.5, set `ANTHROPIC_DEFAULT_OPUS_MODEL`
+- Changed the Claude apps gateway to stay on the 5.5 models: `auto_include_builtin_models` leaves out Opus 5.6 and Sonnet 5.6, which are refused until an admin lists them under `models`
+- Changed the default model on Microsoft Foundry to Sonnet 5.6. Deploy `claude-sonnet-5-6`, or set `ANTHROPIC_DEFAULT_SONNET_MODEL` to a model you have deployed
+- Changed Amazon Bedrock to stay on an older Opus and Sonnet in the EU, Japan and Australia while they have no 5.6 profile; `ANTHROPIC_BEDROCK_REGION_PREFIX=global` moves all models to global profiles
+- Changed Opus and Sonnet to 5.6 on Google Cloud's Agent Platform and most Bedrock regions. With no quota, requests fail or hang: set `ANTHROPIC_DEFAULT_OPUS_MODEL` and `ANTHROPIC_DEFAULT_SONNET_MODEL`
+- Changed `sonnet` and `opusplan` to Sonnet 5.6 in most Bedrock regions (was 4.5) and on Claude Platform on AWS (was 4.6), which turns the to-do list off; `CLAUDE_CODE_ENABLE_TODO_TOOLS=1` keeps it
+- Changed terminal and VS Code sessions moved to Sonnet 5.6 on Amazon Bedrock to start in auto mode if no mode is set; set `disableAutoMode` to `"disable"` to stop it
+- Added sending local files to connectors that support it (terminal, VS Code, desktop app; not `-p`). Claude asks before the first file to each. On Team and Enterprise, an owner turns on File transfers
+- Added saving files that connectors offer, in `connector-downloads` under `~/.claude/projects` (terminal, VS Code, desktop app; not `-p`). On Team and Enterprise, an owner turns on File transfers
+- Added Shift+Up/Down (Apple Terminal: Ctrl+X then = or -) to set effort (on clouds, newest models only); not on Claude apps gateway or Claude API with telemetry off (anthropics/claude-code#61904)
+- Added `sandbox.filesystem.ask`: paths that sandboxed commands can't open until you allow them on a prompt
+- Added a notice when you resume a conversation in a terminal while it's still open in the desktop app or another terminal, because the two can't see each other's work
+- Added a start-up warning and a `/status` line when auto memory's `MEMORY.md` is over its 200-line or 25KB load limit
+- Added horizontal scrolling with the mouse for wide tables and code blocks in fullscreen, except on third-party providers; set `CLAUDE_CODE_HORIZONTAL_SCROLL=0` to wrap them instead
+- Added image thumbnails to the fullscreen transcript in iTerm2 3.7.9 and later, except in tmux and on third-party providers
+- Fixed `claude -p --json-schema` and workflow agents with a schema reporting success when the content filter stopped the reply (regression in 2.1.353)
+- Fixed updates through npm failing on Linux and macOS when the home folder's path has a backslash (regression in 2.1.353)
+- Fixed `/code-review --base <branch>` often reviewing that branch instead of your own changes (regression in 2.1.349)
+- Fixed subagents limited to Read, Grep and Glob receiving your recent messages in auto mode (regression in 2.1.347)
+- Fixed deleting a background session removing its worktree along with the uncommitted changes of another stopped session that was started inside it
+- Fixed a background subagent with its own worktree editing your main checkout if it had changed nothing yet and was resumed after a usage limit or its turn limit
+- Fixed worktrees and branches of finished agents sometimes being left behind when several agents end at the same time
+- Fixed saves over sshfs emptying or corrupting a file when the server could not store the new content; the save now fails and the old file is kept
+- Fixed the late or missing warning in the terminal when a broken link or a file in `~/.claude/projects` stops a conversation from being saved: it now shows at the first failed save and names the folder
+- Fixed pressing Up after you queued a slash command such as `/clear` and then a message: it joined the two, so the message was never sent
+- Fixed `claude -p` sometimes exiting before a background subagent reported back, when its Monitor or background command ended or it got a message just as it finished
+- Fixed `claude -p` stopping background subagents and workflows after 10 minutes while a scheduled wakeup still kept the run open
+- Fixed `claude -p` sometimes staying open after background work had finished, and then ending on a second answer, because of a fallback timer that Claude had set
+- Fixed `claude -p` sometimes printing no reply when it was stopped by SIGTERM or Ctrl+C while waiting for background work
+- Fixed `claude -p` exiting 1 with "No messages returned from query" when a usage-limit update arrived after the result (anthropics/claude-code#103253)
+- Fixed `claude -p --json-schema` returning no structured output when `--agent` names an agent with a `tools` list
+- Fixed prompt cache misses after a restart in `claude -p` and Agent SDK sessions, caused by a hint about charts in the system prompt that came and went
+- Fixed a subagent losing the result of its own subagent if that ran over two minutes, in cloud sessions
+- Fixed Claude blindly repeating a tool call after a cloud session was shut down mid-reply: it's now told that the call had started and its outcome is unknown
+- Fixed Claude stopping partway to ask what to do when you request more subagents than can run at once: it now starts the rest as others finish
+- Fixed Claude sometimes launching the next batch of subagents right after you stop all agents with Ctrl+X Ctrl+K
+- Fixed the web search limit not resetting for running subagents after you send a follow-up message in the desktop app, VS Code and cloud sessions
+- Fixed `claude stop`, `attach`, `logs`, `respawn` and `rm` not accepting the full session ID that `/status` shows
+- Fixed the reply box in `claude agents` closing when the list re-sorted, which sent the rest of the reply to a new or different session
+- Fixed reminders and `/loop` running twice when a session is open in two windows: they now run once, in the window you last wrote in
+- Fixed Claude sometimes starting again by itself while a `/goal` is active: within a minute after you press Esc, or at a check-in after a usage limit resets when you've turned off auto-continue
+- Fixed `/goal` not setting a goal, or losing the file, when sent with a file attached in cloud and Remote Control sessions
+- Fixed `claude --model default` failing on Amazon Bedrock, Google Cloud's Agent Platform and Microsoft Foundry when the default model isn't enabled
+- Fixed turns failing on Foundry, Bedrock and Vertex when a model alias and its `--fallback-model` or `fallbackModel` list were all unavailable: an older version of the model now answers
+- Fixed skills and commands with `model: opus` or `sonnet` using the session's model when `availableModels` or your organization allows only an older version
+- Fixed the offer of a newer model on Bedrock and Vertex: a Yes could move a pinned model to another region, such as from `eu.` to `global.`, and the offer came back if project settings pin the model
+- Fixed `/model` replacing a saved alias such as `sonnet` or `opus[1m]` with a fixed model ID when you pressed Enter on its row with a third-party provider, so it stopped following newer models
+- Fixed picking Sonnet in `/model` on Microsoft Foundry or Bedrock Mantle making later sessions fail when the newest Sonnet isn't available
+- Fixed requests failing when a Claude apps gateway lists a model only under a provider's ID, such as `eu.anthropic.claude-opus-5-5`, and `haiku` and background requests when it lists only Haiku 5.5
+- Fixed conversations on the default model sometimes switching models when the login expired partway through and was renewed with `/login`
+- Fixed a session staying on a skill's or command's `model`, meant for one turn, after you move it to the background or use `--continue` or `--resume`
+- Fixed fast mode staying on for the rest of the turn and in subagents after it was switched off
+- Fixed long replies on Microsoft Foundry and Google Vertex AI being cut off after 5 minutes while the server was still sending keep-alive pings
+- Fixed long answers on Amazon Bedrock never arriving, or being given up after 5 minutes and requested again, with `CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS` set or after a stream fails
+- Fixed every message and `/compact` failing with "does not support image input" after an image reached a model that takes none; it now answers without images instead of using `--fallback-model`
+- Fixed an API error when a damaged PNG was read or pasted, and good images being dropped from the conversation when the Claude API refused a damaged one beside them
+- Fixed every later message failing behind some gateways after a command printed NUL bytes, as `find -print0` does
+- Fixed sign-in failing for some MCP servers that use Microsoft Entra ID, because Claude Code added a slash to the server's address
+- Fixed `claude mcp login` signing you out of the MCP server when run without a terminal, such as in CI or over `ssh` without `-t`
+- Fixed `/mcp` and `claude mcp list`, `get` and `login` showing raw HTML when an MCP server answers client registration with an error page; they now say what to check, such as the API key
+- Fixed `mcp_tool` hooks sometimes being skipped just after their MCP server's session expired, mainly in `claude -p` and the SDK, and staying off after a remote HTTPS server had refused connections; set `"onFailure": "block"` to block the action when the hook gives no answer
+- Fixed SessionStart, Setup, CwdChanged and FileChanged hooks being skipped when the config folder is read-only
+- Fixed prompt hooks giving no verdict behind a gateway that doesn't serve the default model yet: they now also try the older model that the conversation falls back to
+- Fixed a plugin newly enabled in server-managed settings staying off in VS Code and the desktop app while older settings were cached
+- Fixed a missing warning for MCP deny and ask rules with a `C:/` path and no parameter name, and Claude not being told when a rule it saves, such as a `Write(path)` deny rule, won't work
+- Fixed auto mode blocking safe actions behind gateways that send the stop reason `END_TURN` in capitals
+- Fixed auto mode asking for permission when `cp`, or `sed -n` with `$` or a pattern, only reads a file through a symlink that leads out of the working directories
+- Fixed auto mode making parallel subagents repeat Claude in Chrome actions when they work on different sites
+- Fixed memory growing with every tool call in auto mode in repositories with many tracked branches
+- Fixed needless Bash permission prompts on Bedrock, Vertex, Foundry and gateways: for a `cd` and then only allowed reads when a `Read` deny rule is set, and for `$$(` that is only text
+- Fixed `/permissions` sometimes showing none of a project's saved rules in an open session
+- Fixed Claude asking you to approve entering a worktree, then failing with "Cannot enter an existing worktree", in sessions that started outside a git repository
+- Fixed some healthy worktrees being refused, with advice to remove their `.git` entry, when `git` was briefly slow to answer, as on a busy Windows machine
+- Fixed `grep` in the Bash tool hiding lines or keeping blank ones with filters such as `grep -vE '(^#|^\s*$)'`
+- Fixed `module`, `ml` and `spack` not being found in Bash commands on accounts that have no `~/.bashrc` or `~/.zshrc`
+- Fixed `fnm use` having no effect in Claude Desktop's Code tab on Macs with fnm set up in `~/.zshrc`
+- Fixed Claude not being told that a command's long output was cut when it couldn't be saved, or that Grep and Glob results are partial when a message sent with "Send now" stopped the search
+- Fixed sandboxed commands sometimes failing to start on Linux when several sessions run at once, and continuing to run on macOS after Claude Code was killed or crashed
+- Fixed a cause of unexpected logouts: an idle session renewing its login while a sleeping laptop was briefly awake
+- Fixed every prompt failing with a 401 once the sign-in expired, when a leftover `.oauth_refresh.lock` folder had a file in it
+- Fixed your subscription plan not being saved after a brief server or network error during sign-in, which could make Sonnet the default model
+- Fixed `/usage` Stats showing token totals two to three times too high: each response now counts once, so your totals drop; saved ones are corrected for days whose transcripts are still on disk
+- Fixed `/usage` Stats leaving out Workflow agents and the start of sessions whose transcript is over 100 MB
+- Fixed `/feedback` saving a file instead of sending your report, and the session survey not showing in VS Code, on a Console sign-in without an API key
+- Fixed Macs failing to connect with `NODE_OPTIONS=--use-system-ca`: on every OS it now keeps the built-in certificates, unless `CLAUDE_CODE_CERT_STORE=system` is set (anthropics/claude-code#91426)
+- Fixed push notification switches in `/config` overwriting each other's value across devices, and not saving after the sign-in expired; a failed save now shows a warning
+- Fixed a queued message taking the lines you had selected in your IDE for your next message
+- Fixed CLAUDE.md imports that go through a link to a file outside the project being left out without asking (anthropics/claude-code#113267)
+- Fixed background command and monitor output staying in the temp folder after a normal exit with `--no-session-persistence` or `CLAUDE_CODE_SKIP_PROMPT_HISTORY`; background sessions keep theirs
+- Fixed the end of a long prompt being cut off below the task list in fullscreen mode
+- Fixed Claude Desktop's Code tab asking for permission to read a file that you attached while Claude was working
+- Fixed Claude Desktop's Code tab showing no diff for files that a shell command edited when a `PostToolUse` hook runs for Bash, and sometimes ignoring a project's `alwaysThinkingEnabled` setting
+- Fixed model switching failing, and auto mode blocking a command, in Claude Desktop after a third-party provider's token expired
+- Linux: Fixed some copied text, such as certificates and Perl code, not pasting in other apps on Wayland when `wl-copy` is installed
+- Remote Control: Fixed a failed start deleting a returning session's worktree and unpushed commits. Folders from a `WorktreeCreate` hook stay too; if that hook then fails, back up and remove the folder
+- Remote Control: Fixed files sent from sessions served by `claude remote-control` not opening in the Claude mobile apps
+- Remote Control: Fixed sessions looking idle in the Claude apps after an API error or usage limit, or appearing to keep working after Claude Code couldn't load your organization's required settings
+- Remote Control: Fixed faults under `ALL_PROXY` alone: a bare domain in `NO_PROXY` not covering its requests, slow quitting behind a silent proxy, and a stray `%` in a proxy login stopping start-up
+- Windows: Fixed long commands being refused or failing to start: Bash over about 30,000 characters, such as one that writes a long file, and PowerShell over about 32,000
+- Windows: Fixed "EMFILE: too many open files" errors in auto mode in repositories with hundreds of git worktrees (regression in 2.1.348)
+- Windows: Fixed some Grep and Glob searches, mostly in subagents, failing with "Refusing to search" when a relative `Read` deny rule is set
+- Windows: Fixed Claude's reply briefly disappearing or showing late when a background task or queued prompt started the next turn
+- Windows: Fixed `/desktop` and `claude --desktop` saying that Claude Desktop isn't installed on PCs where company policy blocks registry tools
+- Reverted letting `SubagentStop` hooks block structured output or read it in `last_assistant_message` (added in 2.1.353); use a `PreToolUse` hook on `StructuredOutput`
+- Improved `/goal`: it takes up to 8,000 characters, up from 4,000, Claude stops sooner once the goal is met, and it says when only a limit such as "or stop after 20 turns" ended the goal
+- Improved subagents after you decline one of their tool calls: they're less likely to look for another way to do it
+- Improved subagents resumed after your plan's usage limit: they're now told that files may have changed, so they're less likely to overwrite edits you made during the wait
+- Improved sandbox permission prompts in fullscreen mode: you can now click a choice to answer, as well as press its keys
+- Improved `/doctor prompt-audit` to check saved memories and find writing-style rules, such as "sacrifice grammar", that make Claude's writing worse
+- Updated the `/claude-api` skill for Opus 5.6 and Sonnet 5.6, with migration and prompting guidance, and to offer a one-line install of the `ant` CLI on Linux, WSL and macOS
+- On Amazon Bedrock, a full model ID such as `claude-opus-5-6` can go to the `global.` profile if your region has none; to stay in your region, map it to a regional profile in `modelOverrides`
+- Changed Claude Platform on AWS, Claude Models on Google Cloud (Anthropic managed) and Amazon Bedrock (Mantle) to switch to an older Opus or Sonnet when your account lacks the new one
+- Changed `enforceAvailableModels` to keep the previous default model when the list allows it but not the new one, instead of taking the first entry
+- Changed skills and commands with `model: opus`, `sonnet` or `haiku` on Amazon Bedrock, Google Cloud's Agent Platform and Microsoft Foundry to use the session's version of that family
+- Changed the 5.6 models on Google Cloud's Agent Platform to use the region set for 5.5 (5.5 stays if it lacks them), unless `VERTEX_REGION_CLAUDE_5_6_OPUS` or `VERTEX_REGION_CLAUDE_5_6_SONNET` is set
+- Changed `/fast` in the terminal on Google Cloud's Agent Platform to switch to Opus 5.6 where it can run fast
+- Changed `"fastMode": true` in `--settings`, which Opus 5.5 ignored on Google Cloud's Agent Platform, to run Opus 5.6 fast there at double the price (`global`, `us` and `eu` regions; no notice in `-p`)
+- Changed (breaking) `sonnet`: Sonnet 5.6 gives an error if `CLAUDE_CODE_EXTRA_BODY` sets thinking to `disabled` or `between_tools`; drop that setting, or pin Sonnet 5.5, which accepts `between_tools`
+- Changed MCP sign-ins that Claude starts to finish from your browser again, without the second question in Claude Code that 2.1.353 added
+- Changed `mcp_tool` hooks to retry, so they may run twice, instead of blocking when their server restarts or its connection keeps dropping; set `"onFailure": "block"` to block if the retry fails
+- Changed managed `PostToolUse` hooks: a failed tool call now stays an error when they rewrite its output, so they can't turn it into a success
+- Changed Bedrock requests with betas off or after a failed stream to wait up to 15 minutes and retry less, unless `CLAUDE_CODE_RETRY_WATCHDOG` is set; `CLAUDE_STREAM_IDLE_TIMEOUT_MS=300000` undoes it
+- Changed plugins installed from npm to need npm 7 or later; a wrapper around `npm` has to pass on `NODE_OPTIONS` and stay in the same folder
+- Changed `forceLoginOrgUUID`: with `forceRemoteSettingsRefresh`, some sessions with a login from another organization no longer start; run `claude auth logout`, then `claude auth login`
+- Changed `/rewind` to keep the current permission mode when you pick a prompt from before a resume or `/branch`; a plan mode prompt still turns plan mode on (anthropics/claude-code#104342)
+- Changed @-mentions to leave out some symlinks that lead outside the project; to attach one, add a `Read` allow rule for the file that it leads to
+- Changed status summaries and `--bg` names to send an `inference_geo` set in `CLAUDE_CODE_EXTRA_BODY`, using the session's model if the small model (`ANTHROPIC_DEFAULT_HAIKU_MODEL`) is Haiku 4.5
+- Changed detailed beta tracing so that `OTEL_LOG_ASSISTANT_RESPONSES=0` also leaves `response.model_output` off request spans; unset it or set it to `1` to keep the attribute
+- Changed most animations to hold still on Linux when GNOME is set to reduce motion. To bring them back, turn off "Reduce motion" in `/config`
+- Changed cloud and Remote Control sessions to skip a connector with a reserved name, such as `workspace`, when the connector list updates, as they do at startup. Rename the connector to use it
+- Windows: Changed project agents, commands and `.mcp.json` files that link to a network share to load once the folder is trusted
+- Removed the "Sandbox blocked" line above the input: blocked sites show under the command that was blocked, and the notice that a background command ended gives their number
+- Self-hosted runner: Fixed `git status`, `git diff` and other git reads failing without workspace trust on a split index, unless `index.sparse` is in use too (regression in 2.1.353)
+- Self-hosted runner: Fixed start-up reporting `found <none>`, as if git were missing, when `git --version` fails or hangs, for example on a malformed git config file
+- Self-hosted runner: Changed the error for a refused repository setting to name the file and the entry. Update alerts that match the old text: look for `[runner:session] repo-committed`
+- Self-hosted runner: Changed the default Opus and Sonnet; without access or quota, sessions can fail, hang or switch model. Set both `ANTHROPIC_DEFAULT_OPUS_MODEL` and `ANTHROPIC_DEFAULT_SONNET_MODEL`
+- Self-hosted runner: Those two variables don't cover a session sent `claude-opus-5-6` by name. If your gateway lacks it, add it, or set `"fallbackModel": ["claude-opus-5-5"]` in the runner's settings
+- [VSCode] Added optional system notifications to the new look for when Claude needs you while you're in another window (turn on `claudeCode.systemNotifications`)
+- [VSCode] Added a dismissible warning when `DISABLE_PROMPT_CACHING` or a per-model variable such as `DISABLE_PROMPT_CACHING_OPUS` turns prompt caching off
+- [VSCode] Fixed number keys not answering permission prompts from the message box: type the number, then press Enter to confirm (anthropics/claude-code#117825, anthropics/claude-code#118211)
+- [VSCode] Fixed a case where saving a terminal diff to accept it lost Claude's edit or unsaved text you had typed in the file
+- [VSCode] Fixed an unsent prompt in the side bar sometimes being lost when VS Code crashes or is closed and reopened
+- [VSCode] Fixed Claude finishing a rewound prompt, or redoing a rewound edit when a background task ended, in the original session that you had rewound from
+- [VSCode] Fixed Rewind leaving out prompts from before a compaction after a window reload (see "Show older messages" in its list), and rewind or fork just after `/compact` losing skills and `/goal`
+- [VSCode] Fixed plan mode being lost on a rewind or fork at a session's first prompt, or turning into auto mode when a new session with an unsent message is reloaded or moved to another window
+- [VSCode] Fixed the chat jumping to the end when you answer a permission prompt or question after scrolling up, and the new look scrolling away from what you read when a command finished
+- [VSCode] Fixed the panel giving no sign that a failed request is waiting to be retried when the new look is off
+- [VSCode] Improved the sandbox question under a blocked command: text typed while it has focus goes to the message box, and isn't lost when the question closes
+- [VSCode] Changed Session history in an editor tab to open the picked session in a new tab while Claude is working, so closing that tab no longer stops the work
+- [VSCode] Changed chat text in the new look to use your theme's text color instead of a stronger one, with bold one step stronger (anthropics/claude-code#118341)
+- [Remote Control] Fixed some sessions ending for good if you opened them while your computer had been asleep for several hours; they can now continue once it wakes up
+- [Code Review] Added optional monthly spend limits per repository in Code Review admin settings: set a default for each repository, or a limit for just one, so a busy one doesn't use up your budget
+
 ## 2.1.353
 
 - Skills from MCP servers are now generally available
