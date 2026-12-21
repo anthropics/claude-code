@@ -1218,6 +1218,10 @@ declare module 'claude-code' {
       transcript_path: string;
       cwd: string;
       /**
+       * Absolute path of the folder this session works from: the one it started in, or the one it was last moved to, such as a worktree. EnterWorktree, ExitWorktree, /cd, a resume and the app that runs the session can move it. A shell `cd` changes only `cwd`. $CLAUDE_PROJECT_DIR stays the same after EnterWorktree and /cd, except in hooks from the settings of the folder that /cd moved to. A subagent in its own worktree gets that worktree in `cwd` and the session's folder here. Claude can move the session itself, so this does not prove that a person approved the folder. On a resume, SessionStart hooks can run before the session moves, and then get the earlier folder. A hook that blocks by this field should also block when it is missing: in older versions, in a session that Anthropic's server runs with nothing on disk, in a hook for another machine's tool call or session, in a WorktreeCreate or WorktreeRemove hook that Claude Desktop runs itself, whose `cwd` is the repository, and in a WorktreeRemove command or HTTP hook for a folder that is not trusted, other than your home folder.
+       */
+      session_root_dir?: string;
+      /**
        * UUID correlating a user prompt with all subsequent events until the next prompt. Same value emitted on OpenTelemetry events as the `prompt.id` attribute, so hook output can be joined to OTel events at prompt grain. Absent until the first user input of the process lifetime.
        */
       prompt_id?: string;
