@@ -6,7 +6,6 @@ import type { Segment } from './segment'
  */
 export type BodyLayout = {
   segments: readonly Segment[]
-  extent: number
   visibleRows: number
   maxTop: number
   tops: ReadonlyMap<string, number>

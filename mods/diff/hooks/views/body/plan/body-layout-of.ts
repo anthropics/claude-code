@@ -59,7 +59,6 @@ export function bodyLayoutOf(
 
   return {
     segments,
-    extent,
     visibleRows,
     maxTop: Math.max(0, extent - visibleRows),
     tops,
