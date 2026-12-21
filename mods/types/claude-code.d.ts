@@ -20109,6 +20109,11 @@ declare module 'claude-code' {
    * `bg-user-message` and `text-user-message` for the person's, and
    * `bg-assistant-message` and `text-assistant-message` for Claude's. A message's
    * own rule in `ThemeStyle` wins over them, and any rule may name them.
+   *
+   * It also reads `bg-title-bar`, the color of the title bar in a floating window that
+   * shows the session. The app draws it as a tint, as strong as the titles stay readable on.
+   * The main window doesn't use it. A color that the person gives the window, or its
+   * project's color, wins over it, and in split view the first session's is used.
    */
   export type ThemeColorInputs = {
       [token: string]: `#${string}`;
