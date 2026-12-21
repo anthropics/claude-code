@@ -24,7 +24,6 @@ export function fileEditOf(result: unknown): Types.TurnFile | null {
   }
 
   const hunks = hunksOf(result.structuredPatch)
-  const isNewFile = result.type === 'create'
 
   if (hunks.length > 0) {
     const lines = hunks.flatMap(hunk => hunk.lines)
@@ -34,12 +33,11 @@ export function fileEditOf(result: unknown): Types.TurnFile | null {
       hunks,
       added: countOf(lines, line => line.startsWith('+')),
       removed: countOf(lines, line => line.startsWith('-')),
-      isNewFile,
       isTruncated: false,
     }
   }
 
-  if (!isNewFile || typeof result.content !== 'string') {
+  if (result.type !== 'create' || typeof result.content !== 'string') {
     return null
   }
 
@@ -58,7 +56,6 @@ export function fileEditOf(result: unknown): Types.TurnFile | null {
       : [{ oldStart: 0, newStart: 1, lines: created.map(line => `+${line}`) }],
     added: created.length,
     removed: 0,
-    isNewFile: true,
     isTruncated: false,
   }
 }

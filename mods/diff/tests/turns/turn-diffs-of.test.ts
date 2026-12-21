@@ -30,11 +30,10 @@ describe('turn-diffs-of', () => {
         file.path,
         file.added,
         file.removed,
-        file.isNewFile,
       ]),
     ).toEqual([
-      ['/r/a.ts', 1, 0, false],
-      ['/r/new.ts', 2, 0, true],
+      ['/r/a.ts', 1, 0],
+      ['/r/new.ts', 2, 0],
     ])
 
     expect(turns[0]?.files[1]?.hunks).toEqual([
@@ -130,6 +129,20 @@ describe('turn-diffs-of', () => {
       [2, [['+a', '+']]],
       [0, []],
     ])
+  })
+
+  test('a write that left its file as it was is left out', () => {
+    expect(
+      Turns.turnDiffsOf([
+        Fixtures.promptOf('write it again'),
+        Fixtures.editsOf({
+          filePath: '/r/a.ts',
+          type: 'update',
+          content: 'a',
+          structuredPatch: [],
+        }),
+      ]),
+    ).toEqual([])
   })
 
   test('a big created file is cut at the line cap and says so', () => {

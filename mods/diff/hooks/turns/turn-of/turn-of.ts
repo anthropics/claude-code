@@ -10,7 +10,7 @@ import { PREVIEW_CHARS } from './preview-chars'
  * as the built-in turn view reads them.
  *
  * A file edited twice keeps both calls' hunks (cut at MAX_LINES_PER_FILE
- * in all) and the summed counts, and one created then edited stays new.
+ * in all) and the summed counts.
  *
  * @param rows the prompt row through the last row before the next prompt
  * @param index the turn's number, from 1
@@ -47,7 +47,6 @@ export function turnOf(
             hunks: [...earlier.hunks, ...edit.hunks],
             added: earlier.added + edit.added,
             removed: earlier.removed + edit.removed,
-            isNewFile: earlier.isNewFile || edit.isNewFile,
             isTruncated: false,
           }
         : edit,
