@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.1.355
+
+- Bug fixes and reliability improvements
+
 ## 2.1.354
 
 - Added Claude Opus 5.6 (`claude-opus-5-6`), now the default Opus model on most plans and providers — 1M context, $4/$20 per Mtok
