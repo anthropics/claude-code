@@ -10204,9 +10204,14 @@ declare module 'claude-code' {
    * in order, first outermost; a repeat throws. Returns the Registration.
    * No glob or negation hears `tool.run` or takes a `ui.key`: name each.
    *
-   * Call it in `register`, or in a `session.start` hook while that runs; any
-   * later call throws. In the hook, so does a pattern that selects
-   * `engine.create`, `plugin.register` or `session.start`.
+   * Call it in `register` or, once `$` is built, from any hook or timer. A hook
+   * added later hears the events raised from then on, the plugin's next call on
+   * `$` included, and none already under way.
+   *
+   * Add it once. The same code under the same matcher throws on a later run of a
+   * hook or callback, whatever it closes over. So does a late call past the
+   * 1000th, or on a pattern that selects `engine.create`, `plugin.register` or
+   * `session.start`.
    *
    * A name this build does not know, or a glob that selects no event, refuses
    * the whole module. To span versions, state an `engines["claude-code"]` range
@@ -14636,9 +14641,9 @@ declare module 'claude-code' {
    * plugin and `register` runs again with the new object. Hooks close over it.
    * Its return is dropped, a promise awaited: `on => on(...)` is a module.
    *
-   * `on` also works while a `session.start` hook of the plugin's runs, for a
-   * hook that depends on what `$` answers there. A hook that must hear
-   * everything from the start belongs here: a later one missed what came first.
+   * `on` also works later, inside the plugin's hooks. A hook that must miss
+   * nothing belongs here: a later one missed what came first, and is gone after
+   * a reload, which another plugin's change or crash can cause.
    *
    * @example
    * on("tool.call", ($, e, next) => e.tool === "Bash" ? { deny: "no" } : next(e))
