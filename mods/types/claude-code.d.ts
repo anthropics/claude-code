@@ -12810,6 +12810,10 @@ declare module 'claude-code' {
       tool_input: unknown;
       tool_use_id: string;
       mcp_server?: McpServerProvenance;
+      /**
+       * Only for command and HTTP hooks that set bindResolvedPaths: the names that the call's path (for Grep and Glob, where the search starts) resolved through before this hook ran, as far as its symbolic links could be followed. Check each entry as written, without resolving it again. The list doesn't cover a path that updatedInput substitutes later, or what a language server already has open or reads itself.
+       */
+      resolved_paths?: string[];
   };
 
   /**
