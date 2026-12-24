@@ -12938,7 +12938,8 @@ declare module 'claude-code' {
       stdout: string;
       /**
        * What the child wrote to standard error, as text: its first 4194304
-       * bytes (4 MiB), the rest read and dropped (`isStderrTruncated`).
+       * bytes (4 MiB), the rest read and dropped (`isStderrTruncated`). On a Mac,
+       * Claude Code can add a line on a certificate check that its sandbox blocked.
        */
       stderr: string;
       /**
@@ -12971,6 +12972,9 @@ declare module 'claude-code' {
        *
        * Nothing of the stream is dropped: once 1048576 characters wait unread,
        * the child blocks on its next write until the loop pulls.
+       *
+       * On a Mac, a `stderr` chunk can be Claude Code's own line on a certificate
+       * check that its sandbox blocked.
        */
       text: string;
   };
