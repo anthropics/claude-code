@@ -21012,6 +21012,8 @@ declare module 'claude-code' {
        * Refuses the call: the model receives the text as an error result.
        * Absent when the call was answered.
        *
+       * Keep text from files, pages and command output out of it.
+       *
        * Returned after the tool answered without error it withholds that
        * result and undoes nothing: in its place the model reads `<tool> ran,
        * and a plugin withheld its result: <text>`.
