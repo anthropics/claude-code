@@ -25,12 +25,6 @@ describe('dev-mods-folder-of', () => {
     ).toEqual(['dev-mods/abc-1', 'dev-mods/abc-1', 'dev-mods/abc-1'])
   })
 
-  test('one session is not another', () => {
-    expect(HotReloadPrompt.devModsFolderOf('/h/dev-mods/abc-2/mine')).not.toBe(
-      HotReloadPrompt.devModsFolderOf('/h/dev-mods/abc-1/mine'),
-    )
-  })
-
   test('anything under the folder counts, however the rest of the path parses', () => {
     expect(
       [

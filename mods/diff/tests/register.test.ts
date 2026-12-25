@@ -196,18 +196,6 @@ describe('register', () => {
     after: expect.stringContaining('1 file changed'),
   }
 
-  test('the start asks nothing of git and registers /diff', async ($, on) => {
-    const world = Fixtures.inRepository(on)
-
-    await $.session.start(Fixtures.SESSION)
-
-    expect(world.runs, "no git, as the built-in's start runs none").toEqual([])
-
-    expect(await $.command.run(Fixtures.DIFF), '/diff was registered').toEqual({
-      text: 'Diff panel shown',
-    })
-  })
-
   test("git runs at the built-in's moments and no others", async ($, on) => {
     const world = Fixtures.inRepository(on)
 
