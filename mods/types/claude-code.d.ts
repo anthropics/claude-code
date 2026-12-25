@@ -15478,6 +15478,8 @@ declare module 'claude-code' {
            * For a call that errored, was refused or an abort cut, it is the text
            * the model read (an `isInterrupted` call: the abort's own). An expanded
            * group's rows draw it inline; a standalone row's is its own `ToolResult`.
+           *
+           * A Read's `file.base64` can be empty, for example after a resume.
            */
           output?: unknown;
           /**
@@ -21823,6 +21825,9 @@ declare module 'claude-code' {
        * stores none; `text` is what the model read either way. Where a
        * `session.append` hook rewrote the result, it is the record less its text,
        * and it is a `tool.run` answer's `content` where that was recorded.
+       *
+       * A Read's `file.base64` can be empty, for example after a resume. Use
+       * `$.session.messages({ as: "api" })` for an image or PDF still in context.
        */
       result?: unknown;
       /**
@@ -21919,6 +21924,9 @@ declare module 'claude-code' {
        * and a subagent's transcript stores none; `text` holds either way. Where a
        * `session.append` hook rewrote the result, it is the record less its text,
        * and it is a `tool.run` answer's `content` where that was recorded.
+       *
+       * A Read's `file.base64` can be empty, for example after a resume. Use
+       * `$.session.messages({ as: "api" })` for an image or PDF still in context.
        */
       result?: unknown;
       /**
