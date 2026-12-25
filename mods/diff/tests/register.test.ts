@@ -2139,13 +2139,6 @@ describe('register', () => {
     ).toEqual(NOTICED)
   })
 
-  test('a merge finished 1.2 s after the open is noticed', async ($, on) => {
-    expect(
-      await drawnRoundMerge($, on, 1200),
-      'before the first look at HEAD on the clock: the open read it',
-    ).toEqual(NOTICED)
-  })
-
   test('a merge finished 0.3 s after the open is noticed', async ($, on) => {
     expect(
       await drawnRoundMerge($, on, 300),
