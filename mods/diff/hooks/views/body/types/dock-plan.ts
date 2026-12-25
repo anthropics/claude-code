@@ -19,7 +19,6 @@ export type DockPlan = {
   rows: readonly Entries.BodyEntry[]
   earlier: readonly Entries.BodyEntry[]
   earlierLabel: string | null
-  notes: readonly string[]
   message: readonly string[]
   isUntrackedNoted: boolean
   deniedCount: number

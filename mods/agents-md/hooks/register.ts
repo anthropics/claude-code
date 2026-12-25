@@ -108,8 +108,8 @@ export function register(on: On, options: PluginOptions): void {
     const root = isFallback ? await $.session.root() : undefined
     rootSeen = root ?? rootSeen
     let isWalkFailed = false
-    // The walk, not only what was handed: the engine can withhold a project
-    // CLAUDE.md it loaded, and the project still has one.
+    // The walk, not only what was handed: the engine can leave out a project
+    // CLAUDE.md, such as an empty one, and the project still has one.
     isClaudeProject =
       root !== undefined &&
       (handed.some(file => Files.isClaudeFileOnWalk(file, root)) ||

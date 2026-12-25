@@ -5,5 +5,4 @@
 export type ArmedAsk = {
   path: string
   text: string
-  lines: number
 }

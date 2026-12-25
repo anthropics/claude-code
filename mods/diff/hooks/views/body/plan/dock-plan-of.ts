@@ -78,7 +78,6 @@ export function dockPlanOf(model: PaneState.PaneModel): DockPlan {
       ? `+${Layout.plural(earlier.length, 'file')} edited before this ` +
         `session (${face})`
       : null,
-    notes,
     message: empty ? [empty.headline, ...notes] : hasRows ? [] : notes,
     isUntrackedNoted:
       !turn && data?.isUntrackedWithheld === true && empty === null,

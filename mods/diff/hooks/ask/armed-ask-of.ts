@@ -31,6 +31,5 @@ export function armedAskOf(
     text:
       `The user attached the diff of ${told} from the diff pane to this ` +
       `prompt:\n${body.join('\n')}`,
-    lines: body.length,
   }
 }

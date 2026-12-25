@@ -30,6 +30,22 @@ describe('code-blocks-of', () => {
     )
   })
 
+  test('the hunks of a file share the characters left', () => {
+    const hunks = [
+      Fixtures.wideHunk(),
+      Fixtures.wideHunk(Fixtures.BIG_LINES),
+    ]
+    const first = Views.codeBlocksOf(hunks.slice(0, 1), Views.BODY_BUDGET)
+
+    const body = Views.codeBlocksOf(hunks, {
+      ...Views.BODY_BUDGET,
+      chars: first.sources.join('').length,
+    })
+
+    expect(first.sources).toHaveLength(1)
+    expect(body).toEqual({ sources: first.sources, isTruncated: true })
+  })
+
   test('an oversize hunk stacks as sub-hunks that add up', () => {
     const hunk = Fixtures.wideHunk(
       Fixtures.BIG_LINES,
@@ -94,25 +110,16 @@ describe('code-blocks-of', () => {
     expect(lines).toEqual([expect.stringMatching(/^\+z+$/), '+b'])
   })
 
-  test('the room runs down by what is drawn, and out at the budget', () => {
+  test('a body stops, truncated, when its nodes run out', () => {
     const hunks = [Fixtures.wideHunk(), Fixtures.wideHunk(Fixtures.BIG_LINES)]
-    const whole = Views.codeBlocksOf(hunks, Views.BODY_BUDGET)
 
     const starved = Views.codeBlocksOf(hunks, {
       chars: Views.BODY_BUDGET.chars,
       nodes: 1,
     })
 
-    expect(whole.room.nodes).toBe(Views.BODY_BUDGET.nodes - 2)
-
-    expect(whole.room.chars).toBe(
-      Views.BODY_BUDGET.chars -
-        whole.sources.reduce((sum, source) => sum + source.length, 0),
-    )
-
     expect(starved.sources).toHaveLength(1)
     expect(starved.isTruncated).toBe(true)
-    expect(starved.room.nodes).toBe(0)
   })
 
   test("a line's controls and format characters go, tabs stay", () => {

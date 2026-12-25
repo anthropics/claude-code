@@ -12,12 +12,11 @@ import { drawnLineOf } from './drawn-line-of'
  *
  * A hunk longer than MAX_CODE_CHARS is split (subHunksOf) into several. The
  * body stops, truncated, at the whole lines the room holds as the host
- * counts, a block a node; the room left comes back.
+ * counts, a block a node.
  *
  * @param hunks the file's hunks
  * @param room the characters and nodes the pane's bodies have left
- * @returns the sources in order, whether any line was left out or cut, and
- *   the room after them
+ * @returns the sources in order, and whether any line was left out or cut
  */
 export function codeBlocksOf(
   hunks: readonly Git.Hunk[],
@@ -27,11 +26,6 @@ export function codeBlocksOf(
 
   let chars = 0
   let isTruncated = false
-
-  const left = (): Types.BodyRoom => ({
-    chars: room.chars - chars,
-    nodes: room.nodes - sources.length,
-  })
 
   for (const hunk of hunks) {
     const lines = hunk.lines.filter(Git.isBodyLine).map(drawnLineOf)
@@ -45,7 +39,7 @@ export function codeBlocksOf(
       const isOverNodes = sources.length + 1 > room.nodes
 
       if (isOverNodes || fitted.lines.length === 0) {
-        return { sources, isTruncated: true, room: left() }
+        return { sources, isTruncated: true }
       }
 
       const text = hunkSourceOf(fitted)
@@ -53,10 +47,10 @@ export function codeBlocksOf(
       chars += text.length
 
       if (fitted.lines.length < piece.lines.length) {
-        return { sources, isTruncated: true, room: left() }
+        return { sources, isTruncated: true }
       }
     }
   }
 
-  return { sources, isTruncated, room: left() }
+  return { sources, isTruncated }
 }

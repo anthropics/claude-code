@@ -1,6 +1,8 @@
 /* @jsxRuntime classic */
 /* @jsx h */
 /* @jsxFrag Fragment */
+import type { RenderElement } from 'claude-code'
+
 import type { Kit } from '../kit'
 import Layout from '../layout'
 import Sections from '../sections'
@@ -17,18 +19,18 @@ import type Types from './types'
  *
  * The body is a placeholder, or the hunks as the engine's diff `Code`
  * blocks (codeBlocksOf) within the room given, then a footer when anything
- * was cut; with it, the room left over.
+ * was cut.
  *
  * @param kit the elements and the width
  * @param detail the file
  * @param room the room the pane's bodies have left
- * @returns the detail element and the room after it
+ * @returns the detail element
  */
 export function detailView(
   kit: Kit,
   detail: DetailModel,
   room: Types.BodyRoom,
-): Types.DrawnDetail {
+): RenderElement {
   const { Box, Text, Code } = kit.ui
   const placeholder = placeholderOf(detail)
 
@@ -58,7 +60,7 @@ export function detailView(
     <Code source={source} format="diff" path={path} />
   ))
 
-  const element = (
+  return (
     <Box flexDirection="column">
       {[
         Sections.nameRow(kit, {
@@ -72,6 +74,4 @@ export function detailView(
       ]}
     </Box>
   )
-
-  return { element, room: code.room }
 }

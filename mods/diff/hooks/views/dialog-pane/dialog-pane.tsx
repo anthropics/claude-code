@@ -137,7 +137,6 @@ export function dialogPane(
       kit,
       {
         key: Sections.fileKeyOf(entry),
-        path: entry.path,
         displayPath: entry.displayPath,
         added: entry.added,
         removed: entry.removed,
@@ -165,7 +164,7 @@ export function dialogPane(
       kit,
       Entries.detailModelOf(entry, model),
       Detail.BODY_BUDGET,
-    ).element,
+    ),
   ]
 
   const rows = Sections.present([

@@ -52,7 +52,6 @@ export function listBlockOf(
       kit,
       {
         key: Sections.fileKeyOf(entry),
-        path: entry.path,
         displayPath: entry.displayPath,
         added: entry.added,
         removed: entry.removed,

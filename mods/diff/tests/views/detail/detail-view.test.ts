@@ -37,7 +37,7 @@ describe('detail-view', () => {
             isArmed: false,
           },
           Views.BODY_BUDGET,
-        ).element,
+        ),
     )
 
     const tree = await $.ui.render(Fixtures.VIEW_PANE)
@@ -75,7 +75,7 @@ describe('detail-view', () => {
           kit,
           Fixtures.configDetailOf(isUntracked),
           Views.BODY_BUDGET,
-        ).element,
+        ),
     )
 
     for (const untracked of [false, true]) {
