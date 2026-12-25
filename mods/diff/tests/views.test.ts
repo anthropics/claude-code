@@ -192,8 +192,10 @@ describe('views', () => {
 
     const before = Fixtures.textOf(await $.ui.render(Fixtures.PANE))
 
-    expect(before, 'listed, and named over its body').toContain('file0.ts')
-    expect(before.split('file0.ts')).toHaveLength(3)
+    expect(
+      before.split('file0.ts'),
+      'listed, and named over its body',
+    ).toHaveLength(3)
 
     expect(await $.ui.scroll(Fixtures.WHEEL_TICK)).toEqual({})
 
