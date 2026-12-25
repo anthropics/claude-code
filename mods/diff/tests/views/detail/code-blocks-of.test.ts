@@ -46,6 +46,21 @@ describe('code-blocks-of', () => {
     expect(body).toEqual({ sources: first.sources, isTruncated: true })
   })
 
+  test('hunks fit in exactly the characters they draw, and no fewer', () => {
+    const hunks = [
+      Fixtures.wideHunk(),
+      Fixtures.wideHunk(Fixtures.BIG_LINES),
+      Fixtures.wideHunk(2 * Fixtures.BIG_LINES),
+    ]
+
+    const whole = Views.codeBlocksOf(hunks, Views.BODY_BUDGET)
+    const room = { ...Views.BODY_BUDGET, chars: whole.sources.join('').length }
+    const short = Views.codeBlocksOf(hunks, { ...room, chars: room.chars - 1 })
+
+    expect(Views.codeBlocksOf(hunks, room)).toEqual(whole)
+    expect(short.isTruncated).toBe(true)
+  })
+
   test('an oversize hunk stacks as sub-hunks that add up', () => {
     const hunk = Fixtures.wideHunk(
       Fixtures.BIG_LINES,
