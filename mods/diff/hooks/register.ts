@@ -2050,6 +2050,16 @@ export function register(on: On) {
       rechecksDue = 2
     }
 
+    const mayHoldThePersonsWords =
+      e.isMeta !== true &&
+      (e.origin.kind === 'plugin'
+        ? e.origin.asUser === true
+        : ['composer', 'bridge', 'sdk', 'unclassified'].includes(e.origin.kind))
+
+    if (!mayHoldThePersonsWords) {
+      return next(e)
+    }
+
     await arming
 
     if (host && armed && carrying !== armed) {

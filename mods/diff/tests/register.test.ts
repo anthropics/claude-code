@@ -2532,10 +2532,16 @@ describe('register', () => {
 
     const armed = Fixtures.jsonOf(await $.ui.render(Fixtures.PANE))
 
+    const notice = await $.prompt.submit({
+      ...Fixtures.typedPromptOf('a task ended'),
+      origin: { kind: 'task-notification' },
+    })
+
     const submitted = await $.prompt.submit(Fixtures.typedPromptOf('why?'))
 
     expect(armed).toContain('asked ✓')
     expect(called).toEqual([])
+    expect(notice.context ?? []).toEqual([])
 
     expect(world.statuses.at(-2)).toBe(
       '.env rides your next prompt (press asked ✓ to drop it)',

@@ -58,7 +58,7 @@ where the focus ring starts; the plugin follows the ring's walk through
 Enter shows that file's hunks alone,
 Escape backs out to the list and then closes, leaving `Diff dialog
 dismissed`; toasts show while it is up, as beside the docked pane. A file's
-ask button arms that file: its hunks ride the next prompt as context, once.
+ask button arms that file: its hunks ride your next prompt as context, once.
 A past turn's files have no ask button.
 
 The pane compares the working tree against HEAD, split at the session's
@@ -168,7 +168,7 @@ one that may lie elsewhere it says that it can't be attached.
 | `tool.call` of `Edit`, `Write`, `NotebookEdit` | After an edit that landed (not refused, not failed), refreshes an open pane. The main loop's first such edit pins the repository and asks to open the pane if the terminal has the room and checkpointing is on; after an ask that did not open it, any edit that lands asks again. |
 | `tool.call` of `Bash`, `PowerShell` | After a command that was not refused, failed and interrupted ones too, refreshes an open pane; after an ask that did not open the pane, also asks to open it. |
 | `turn.complete` | At the end of a main-loop turn with the pane seen, has the next poll ask another system's `revision` anew. |
-| `prompt.submit` | Checks the armed file again, adds its hunks to the prompt's context and disarms. |
+| `prompt.submit` | Checks the armed file again, adds its hunks to the prompt's context and disarms. A task's notice, a scheduled prompt or a peer's message leaves it armed. |
 
 ## What it calls on `$`
 
