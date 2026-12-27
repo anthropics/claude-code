@@ -1,7 +1,7 @@
 import type { BackendWords } from '../../backend/types/backend-words/backend-words'
 
 /**
- * The pane's git words, unquoted as DiffDetailView words them.
+ * The pane's git words.
  *
  * Compared with HEAD, read by `git diff`, untracked files listed by git and
  * staged with `git add :/…`.

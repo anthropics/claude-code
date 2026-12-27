@@ -196,13 +196,16 @@ async function plainText(
       .split(/[/\\]+/)
       .filter(one => one !== '' && one !== '.')) {
       const entries = kind === 'dir' ? await $.fs.list(path) : []
-      const entry = entries.find(one => one.name === part)
+      // A Mac may keep é as two characters, and opens the file by either spelling.
+      const entry =
+        entries.find(one => one.name === part) ??
+        entries.find(one => one.name.normalize() === part.normalize())
 
       if (entry === undefined || entry.isLink) {
         return ''
       }
 
-      path = `${path}/${part}`
+      path = `${path}/${entry.name}`
       kind = entry.kind
     }
 

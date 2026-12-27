@@ -2,10 +2,11 @@ import { POWERSHELL_TOOL } from './shell-tools.js'
 
 /**
  * A file named on a line: by a script's extension, or as `./name` with none, so
- * not `./log.txt`. Whole words of a shell line, so not a URL's last part.
+ * not `./log.txt`. Whole words of a shell line, so not a URL's last part. It
+ * lists the signs that end a name, so that a name can be in any alphabet.
  */
 const SCRIPT_NAME =
-  /(?<![^\s"'`=(;&|<>])(?:[\w./\\-]*\.(?:py|sh|bash|zsh|js|mjs|cjs|ts|mts|cts|rb|pl|php|lua|ps1|go)|\.[/\\][\w/\\-]+)(?![^\s"'`);&|<>])/gi
+  /(?<![^\s"'`=(;&|<>])(?:[^\0-,:-@[\]^`{-\x7f\s]*\.(?:py|sh|bash|zsh|js|mjs|cjs|ts|mts|cts|rb|pl|php|lua|ps1|go)|\.[/\\][^\0-,.:-@[\]^`{-\x7f\s]+)(?![^\s"'`);&|<>])/gi
 
 /**
  * A name that starts at a root or climbs out of the working directory.
@@ -69,10 +70,14 @@ const MOST_SCRIPTS = 8
  */
 export function scriptNames(text: string): string[] {
   const names = new Set<string>()
+  // Kept apart, since prose with no spaces makes such words, which would fill the limit.
+  const others = new Set<string>()
 
   for (const [name] of text.matchAll(SCRIPT_NAME)) {
-    if (!LEAVES_FOLDER.test(name)) {
-      names.add(name)
+    const found = /^[!-~]+$/.test(name) ? names : others
+
+    if (!LEAVES_FOLDER.test(name) && found.size < MOST_SCRIPTS) {
+      found.add(name)
     }
 
     if (names.size === MOST_SCRIPTS) {
@@ -80,7 +85,7 @@ export function scriptNames(text: string): string[] {
     }
   }
 
-  return [...names]
+  return [...names, ...others].slice(0, MOST_SCRIPTS)
 }
 
 /**

@@ -155,7 +155,7 @@ leave the machine if the call sends them:
   of git's or gh's heredoc.
 - A file reached through imports or `make`, or a name that is not read against the
   session's directory, such as after a `cd`, or written `~/x.py` or `$DIR/x.py`, or
-  one with a space or a non-ASCII letter.
+  one with a space or a sign such as `+`.
 - A client not named here, or one that sets the header in another way, such as a
   PowerShell hashtable splatted with a `User` key.
 - Any encoding other than one pass of percent-encoding, and a non-ASCII address
