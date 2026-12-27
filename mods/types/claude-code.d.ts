@@ -822,7 +822,7 @@ declare module 'claude-code' {
    */
   type AgentSpec = {
       /**
-       * The type's short name (letters, digits, `_`, `-`; up to 64); the type is
+       * The type's short name (ASCII letters, digits, `_`, `-`; up to 64); the type is
        * `<plugin>:<name>`, as a plugin's agent file `agents/<name>.md` names one
        * (`$.agent.register` says when it is the name alone).
        */
@@ -2629,8 +2629,8 @@ declare module 'claude-code' {
    */
   export type CommandSpec = {
       /**
-       * The command's name without the slash (letters, digits, `_`, `-`; up to
-       * 64); the person runs it as `/<name>`.
+       * The command's name without the slash (ASCII letters, digits, `_`, `-`; up
+       * to 64); the person runs it as `/<name>`.
        */
       name: string;
       /**
@@ -21855,7 +21855,7 @@ declare module 'claude-code' {
    */
   export type ToolSpec = {
       /**
-       * The tool's short name (letters, digits, `_`, `-`; up to 64); the model
+       * The tool's short name (ASCII letters, digits, `_`, `-`; up to 64); the model
        * calls it as `mcp__<plugin>__<name>`, or by the name alone where the
        * engine leaves that name to plugins. The call resolves with the one it got.
        */
