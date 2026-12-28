@@ -8469,6 +8469,7 @@ declare module 'claude-code' {
        * Drawn that tall whatever it holds, its site's window at most; a longer
        * text scrolls within. Enter submits; a newline is typed as in the prompt
        * box. Up and Down walk its rows, then go to the element before or after.
+       * In a pane with no other element they scroll a Box above or below it.
        */
       rows?: number;
       /**

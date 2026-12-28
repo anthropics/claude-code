@@ -38,6 +38,7 @@ export function gutteredRows(
             rowIndex > 0 ? '\n' : '',
             ...row.map(run => (
               <options.elements.Text
+                dimColor={run.ink === 'quiet'}
                 color={Shapes.PALETTE[run.ink].host}
                 backgroundColor={
                   run.background && Shapes.PALETTE[run.background].host

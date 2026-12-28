@@ -1,6 +1,7 @@
 /**
  * `host` is one of the terminal's own sixteen colours, so that the user's
- * theme keeps the contrast. Undefined is the default text colour.
+ * theme keeps the contrast, but for `quiet`: some palettes hide bright black.
+ * Undefined is the default text colour.
  *
  * The two painters share these inks, and both surfaces also write the `title`
  * ink in bold.
@@ -8,7 +9,7 @@
 export const PALETTE = {
   title: { host: undefined, light: '#1f1f1f', dark: '#f2f0eb' },
   words: { host: undefined, light: '#2b2b2b', dark: '#e6e4df' },
-  quiet: { host: 'ansi256(8)', light: '#6b6b6b', dark: '#a3a19b' },
+  quiet: { host: 'inactive', light: '#6b6b6b', dark: '#a3a19b' },
   blue: { host: 'ansi256(4)', light: '#2a6fdb', dark: '#6ea8ff' },
   orange: { host: 'ansi256(3)', light: '#b85c00', dark: '#f0a04b' },
   green: { host: 'ansi256(2)', light: '#1a7f4e', dark: '#5fc98f' },
