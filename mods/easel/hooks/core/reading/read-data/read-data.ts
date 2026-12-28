@@ -7,7 +7,7 @@ import Patterns from '../patterns'
 import { readFailure } from '../read-failure'
 import type Types from '../types'
 import Words from '../words'
-import { candidateTables } from './candidate-tables'
+import { candidateTables, hasTheNamesOf, namesOf } from './candidate-tables'
 import { dataOf } from './data-of'
 import { holdsOnlyWords } from './holds-only-words'
 
@@ -17,6 +17,9 @@ import { holdsOnlyWords } from './holds-only-words'
  *
  * A call that names no column, as for an unasked chart, picks no table. Then
  * the result must hold one table that can be read in only one way.
+ *
+ * JSON values that each span lines are read only where no other table can be
+ * the one that the call means, so they never take its place.
  *
  * @param text what the result holds, as characters
  * @param request the chart that was asked for
@@ -42,7 +45,14 @@ export function readData(
     })
   }
 
-  const tables = Tables.tablesOfText(text, needsSeries)
+  const usualTables = Tables.tablesOfText(text, needsSeries)
+  const holdsTheNames = hasTheNamesOf(namesOf(request))
+  const isMeantTableRead =
+    needsSeries ||
+    usualTables.some(table => holdsTheNames(table) && !holdsOnlyWords(table))
+  const tables = isMeantTableRead
+    ? usualTables
+    : Tables.tablesOfText(text, false, true)
   const hasCutTable = tables.some(table => table.isCut)
 
   if (hasCutTable) {

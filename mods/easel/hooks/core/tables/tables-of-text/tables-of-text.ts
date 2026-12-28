@@ -1,4 +1,5 @@
 import type Casting from '../../casting'
+import Lists from '../../lists'
 import Texts from '../../texts'
 import Patterns from '../patterns'
 import Words from '../words'
@@ -22,11 +23,14 @@ import { withUnparsedLines } from './with-unparsed-lines'
  * @param rawText the text as it came, with its invisible codes
  * @param needsSeries whether tables with no series among them, the
  * placeholder of a cut part included, count as none and stay uncleaned
+ * @param maySpanLines whether JSON values that each span lines are read, here
+ * and in a text inside
  * @returns the tables found, or the one placeholder of a cut text
  */
 export function tablesOfText(
   rawText: string,
   needsSeries = false,
+  maySpanLines = false,
 ): Casting.Table[] {
   const text = rawText
     .replace(Patterns.INVISIBLE_CODES, '')
@@ -44,7 +48,7 @@ export function tablesOfText(
     return needsSeries ? [] : Texts.cleanDeep(xmlTables)
   }
 
-  const { values, unparsedLines } = jsonValuesIn(text)
+  const { values, unparsedLines } = jsonValuesIn(text, maySpanLines)
 
   if (values.length === 0) {
     return needsSeries ? [] : Texts.cleanDeep(tablesOfPlainText(text))
@@ -52,12 +56,19 @@ export function tablesOfText(
 
   const areRows = isOneTable(values)
   // A text inside is read whole: its table may stand beside a series.
-  const tables = areRows
-    ? tablesOfJson(values, tablesOfText, { source: Words.JSON_LINES_SOURCE })
-    : values.flatMap(value => tablesOfJson(value, tablesOfText))
+  const ofText = (innerText: string): Casting.Table[] =>
+    tablesOfText(innerText, false, maySpanLines)
+  const tablesOfValues = areRows
+    ? [tablesOfJson(values, ofText, { source: Words.JSON_LINES_SOURCE })]
+    : values.map(value => tablesOfJson(value, ofText))
+  const tables = tablesOfValues.flat()
+  // A value that gives no table may hold a row: the chart's note counts it.
+  const valuesLeftOut = maySpanLines
+    ? Lists.countOf(tablesOfValues, found => found.length === 0)
+    : 0
   const isUnwanted = needsSeries && !tables.some(table => table.isSeries)
 
   return isUnwanted
     ? []
-    : Texts.cleanDeep(tables.map(withUnparsedLines(unparsedLines)))
+    : Texts.cleanDeep(tables.map(withUnparsedLines(unparsedLines + valuesLeftOut)))
 }

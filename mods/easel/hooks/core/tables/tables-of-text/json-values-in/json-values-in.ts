@@ -5,19 +5,36 @@ import { bracketedBlockOf } from './bracketed-block-of'
 import { parsedJson } from './parsed-json'
 
 /**
- * Reads JSON from the whole, then from one block, then line by line.
+ * Reads JSON from the whole, then as values that span lines where they may,
+ * then from one block, then line by line.
  *
  * The block runs from the first lone bracket to the last: pretty-printed
  * JSON in prose.
  *
  * @param text the text, with no invisible codes
+ * @param maySpanLines whether a text that holds only JSON values, some of
+ * them over several lines, is read as those values
  * @returns the values found, and how many record lines do not parse
  */
-export function jsonValuesIn(text: string): Types.JsonValues {
+export function jsonValuesIn(
+  text: string,
+  maySpanLines: boolean,
+): Types.JsonValues {
   const wholeText = parsedJson(text)
 
   if (wholeText !== undefined) {
     return { values: [wholeText], unparsedLines: 0 }
+  }
+
+  if (maySpanLines) {
+    const values = text
+      .split(Patterns.BETWEEN_VALUES)
+      .map(part => parsedJson(part))
+    const isAllJson = values.every(value => value !== undefined)
+
+    if (isAllJson) {
+      return { values, unparsedLines: 0 }
+    }
   }
 
   const lines = text.split('\n')
