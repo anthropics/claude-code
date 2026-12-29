@@ -34,6 +34,10 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
           CLAUDE_CODE_SCRIPT_CAPS: '{"edit-issue-labels.sh":2}'
+          # Each Bash command starts in the checkout's root folder, and nothing keeps running
+          # in the background.
+          CLAUDE_BASH_MAINTAIN_PROJECT_WORKING_DIR: "1"
+          CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1"
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           allowed_non_write_users: "*"
@@ -52,5 +56,10 @@ jobs:
           # (see anthropics/claude-code-action#1853). Not tried with this repo's account.
           claude_args: |
             --permission-mode auto
-            --disallowedTools "WebFetch,WebSearch,Write,Edit,MultiEdit,NotebookEdit"
+            --disallowedTools "WebFetch,WebSearch,Write,Edit,MultiEdit,NotebookEdit,EnterWorktree,Agent"
             --model claude-sonnet-5-5
+          # This hook lets Bash run only the two helper scripts, with plain arguments.
+          settings: |
+            {"hooks": {"PreToolUse": [{"matcher": "Bash|Monitor", "hooks": [{"type": "command", "onFailure": "block", "command":
+              "jq -e '.tool_input.command | (startswith(\"./scripts/gh.sh \") or startswith(\"./scripts/edit-issue-labels.sh \")) and (test(\"[^[:alnum:] \\\"\\u0027.,:/=@#+_?-]\") | not)' >/dev/null || { echo 'Run only ./scripts/gh.sh or ./scripts/edit-issue-labels.sh here, one per call, with no pipes, redirects or other shell syntax, even in quotes.' >&2; exit 2; }"
+            }]}]}}
