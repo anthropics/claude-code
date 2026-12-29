@@ -4,9 +4,11 @@ import Lists from '../../lists'
 import Texts from '../../texts'
 import Patterns from '../patterns'
 import Words from '../words'
+import { contentLineCount } from './content-line-count'
 import { cutTable } from './cut-table'
 import { isOneTable } from './is-one-table'
 import { jsonValuesIn } from './json-values-in'
+import { mixedRowsIn } from './mixed-rows-in'
 import { recordsLeftOut } from './records-left-out'
 import { tablesOfJson } from './tables-of-json'
 import { tablesOfPlainText } from './tables-of-plain-text'
@@ -30,6 +32,8 @@ import { withUnparsedLines } from './with-unparsed-lines'
  * @param chartedColumns what gives the columns of a table that the chart needs:
  * each table beside JSON then states how many records with them are in no
  * table. Where it is not given, only lines that do not parse are counted
+ * @param isLastTry whether no table holds those columns otherwise: records with
+ * different keys are then read as one
  * @returns the tables found, or the one placeholder of a cut text
  */
 export function tablesOfText(
@@ -37,6 +41,7 @@ export function tablesOfText(
   needsSeries = false,
   maySpanLines = false,
   chartedColumns?: (table: Casting.Table) => string[],
+  isLastTry = false,
 ): Casting.Table[] {
   const text = rawText
     .replace(Patterns.INVISIBLE_CODES, '')
@@ -61,13 +66,25 @@ export function tablesOfText(
   }
 
   const areRows = isOneTable(values)
+  const mixedRows = new Set<unknown>(
+    isLastTry && !areRows && chartedColumns
+      ? mixedRowsIn(values, chartedColumns)
+      : [],
+  )
+  const ofRows = { source: Words.JSON_LINES_SOURCE }
   // A text inside is read whole: its table may stand beside a series.
   const ofText = (innerText: string): Casting.Table[] =>
-    tablesOfText(innerText, false, maySpanLines, chartedColumns)
+    tablesOfText(innerText, false, maySpanLines, chartedColumns, isLastTry)
+  const otherValues = values.filter(value => !mixedRows.has(value))
   const tablesOfValues = areRows
-    ? [tablesOfJson(values, ofText, { source: Words.JSON_LINES_SOURCE })]
-    : values.map(value => tablesOfJson(value, ofText))
-  const tables = tablesOfValues.flat()
+    ? [tablesOfJson(values, ofText, ofRows)]
+    : otherValues.map(value => tablesOfJson(value, ofText))
+  const tables = [
+    ...tablesOfValues.flat(),
+    ...(mixedRows.size > 0
+      ? tablesOfJson([...mixedRows], ofText, ofRows)
+      : []),
+  ]
   // A value that gives no table may hold a row: the chart's note counts it.
   const valuesLeftOut = maySpanLines
     ? Lists.countOf(tablesOfValues, found => found.length === 0)
@@ -77,20 +94,24 @@ export function tablesOfText(
     chartedColumns === undefined ||
     chartedColumns(table).every(column => table.columns.includes(column))
   const areUsed = tablesOfValues.map(found => found.some(holdsTheColumns))
-  const unusedValues = values.filter(
+  const unusedValues = otherValues.filter(
     (value, index) => Json.isRecord(value) && !areUsed[areRows ? 0 : index],
   )
   const recordsBeside = recordsLeftOut(
     [unreadText, ...unusedValues.map(value => JSON.stringify(value))],
     chartedColumns,
   )
+  // What a last try draws was refused before, so it states all that it lacks.
+  const linesLeftOut = isLastTry ? contentLineCount(unreadText) : unparsedLines
+  const leftOut = linesLeftOut + valuesLeftOut
+  const countBeside = isLastTry
+    ? (table: Casting.Table) => Math.max(leftOut, recordsBeside(table))
+    : recordsBeside
   const isUnwanted = needsSeries && !tables.some(table => table.isSeries)
 
   return isUnwanted
     ? []
     : Texts.cleanDeep(
-        tables.map(
-          withUnparsedLines(unparsedLines + valuesLeftOut, recordsBeside),
-        ),
+        tables.map(withUnparsedLines(leftOut, countBeside)),
       )
 }

@@ -13,6 +13,7 @@ import { completes } from './completes'
 import { dataOf } from './data-of'
 import { holdsOnlyWords } from './holds-only-words'
 import { isDrawnAlike } from './is-drawn-alike'
+import { leavesGapsOverTime } from './leaves-gaps-over-time'
 
 /**
  * Turns a tool result and a chart call into the series to draw. After the
@@ -65,9 +66,21 @@ export function readData(
   const isReadInFull =
     needsSeries ||
     (meantTables.length > 0 && !meantTables.some(table => table.unparsedLines))
-  const fullTables = isReadInFull
+  const spanningTables = isReadInFull
     ? usualTables
     : Tables.tablesOfText(text, false, true, columnsOf)
+  const isLastTry =
+    request.x !== undefined &&
+    ![...usualTables, ...spanningTables].some(holdsTheNames)
+  const lastTables = isLastTry
+    ? Tables.tablesOfText(text, false, true, columnsOf, true)
+    : []
+  const lastMeantTables = lastTables.filter(holdsTheNames)
+  // If they can't make a good chart, the refusal is of the tables before.
+  const isLastTryGood =
+    lastMeantTables.length > 0 &&
+    !lastMeantTables.some(table => leavesGapsOverTime(table, request))
+  const fullTables = isLastTryGood ? lastTables : spanningTables
   const [usualTable] = candidateTables(usualTables, request)
   const [fullTable, ...otherFullTables] = candidateTables(fullTables, request)
   const fullData = fullTable && dataOf(fullTable, request, clock)
@@ -137,7 +150,8 @@ export function readData(
   const data = dataOf(table, request, clock)
   const unparsedLines = table.unparsedLines ?? 0
   const otherTables = tables.filter(
-    other => other !== table && !holdsOnlyWords(other),
+    other =>
+      other !== table && (tables === lastTables || !holdsOnlyWords(other)),
   )
   const hasOtherTables = otherTables.length > 0
   const hasLooseLines = unparsedLines > 0
