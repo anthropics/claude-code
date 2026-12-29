@@ -22,8 +22,7 @@ export function barsInPlaceOf(
   const areBarsRead = bars.kind === 'data'
 
   if (areBarsRead) {
-    const hasBarForEach =
-      bars.series.length <= (request.top ?? Forms.FORMS.bars.defaultCount)
+    const hasBarForEach = bars.series.length <= mostBarsOf(request)
 
     return hasBarForEach ? bars : read
   }
@@ -38,3 +37,10 @@ export function barsInPlaceOf(
     },
   }
 }
+
+/**
+ * @param request The chart as the model asked for it.
+ * @returns How many bars may take the place of a form over time.
+ */
+export const mostBarsOf = (request: CoreCall.ChartRequest): number =>
+  request.top ?? Forms.FORMS.bars.defaultCount

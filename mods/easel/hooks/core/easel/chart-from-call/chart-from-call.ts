@@ -8,7 +8,7 @@ import { refuse } from '../refuse'
 import type Types from '../types'
 import { asBars } from './as-bars'
 import { askedUsageOf } from './asked-usage-of'
-import { barsInPlaceOf } from './bars-in-place-of'
+import { barsInPlaceOf, mostBarsOf } from './bars-in-place-of'
 import { drawnAsBars } from './drawn-as-bars'
 import { noDataRefusal } from './no-data-refusal'
 import { noTextProblem } from './no-text-problem'
@@ -78,7 +78,13 @@ export function chartFromCall(
   const bars = read.problem.fitsBars
     ? barsInPlaceOf(
         read,
-        Reading.readData(text, asBars(request), clock),
+        Reading.readData(
+          text,
+          asBars(request),
+          clock,
+          false,
+          mostBarsOf(request),
+        ),
         request,
       )
     : read

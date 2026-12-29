@@ -1,6 +1,5 @@
 import type CoreCall from '../../../call'
-import type Casting from '../../../casting'
-import { hasTheNamesOf } from './has-the-names-of'
+import Casting from '../../../casting'
 import { isReadOverTime } from './is-read-over-time'
 import { namesOf } from './names-of'
 
@@ -19,7 +18,7 @@ export function candidateTables(
   const isOnlyTable = tables.length === 1
   const candidates = isOnlyTable
     ? tables
-    : tables.filter(hasTheNamesOf(namesOf(request)))
+    : tables.filter(Casting.hasTheNamesOf(namesOf(request)))
   const isOnlyCandidate = candidates.length === 1
 
   return isOnlyCandidate

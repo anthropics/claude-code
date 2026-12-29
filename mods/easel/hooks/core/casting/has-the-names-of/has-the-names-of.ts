@@ -1,4 +1,5 @@
-import Casting from '../../../../casting'
+import { columnNamed } from '../column-named'
+import type Types from '../types'
 
 /**
  * A table holds the names when each of them is one of its columns.
@@ -7,8 +8,8 @@ import Casting from '../../../../casting'
  * @returns what tells whether a table holds every one of them
  */
 export const hasTheNamesOf =
-  (names: string[]): ((table: Casting.Table) => boolean) =>
+  (names: string[]): ((table: Types.Table) => boolean) =>
   table =>
     names.every(name =>
-      table.columns.includes(Casting.columnNamed(table, name)),
+      table.columns.includes(columnNamed(table, name)),
     )
