@@ -17385,9 +17385,9 @@ declare module 'claude-code' {
    */
   export type SessionCost = {
       /**
-       * US dollars, summed over every priced API response this session, a mod's
-       * `$.model` calls among them, and auto mode's classifier calls where the
-       * account is billed for them; the engine's other side queries stay out.
+       * US dollars, summed over this session's priced API responses, a mod's
+       * `$.model` calls among them. Only some of the engine's side queries count,
+       * such as auto mode's classifier calls where the account is billed for them.
        */
       usd: number;
       /**
