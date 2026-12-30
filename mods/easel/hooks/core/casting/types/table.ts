@@ -41,6 +41,11 @@ export type Table = {
    */
   listColumns?: string[]
 
+  /**
+   * The columns with a value in a record that was left out of the rows.
+   */
+  incompleteColumns?: string[]
+
   unparsedLines?: number
   hasMadeUpNames: boolean
 

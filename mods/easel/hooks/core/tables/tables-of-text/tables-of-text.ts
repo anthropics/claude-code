@@ -10,7 +10,7 @@ import { isOneTable } from './is-one-table'
 import { jsonValuesIn } from './json-values-in'
 import { mixedRowsIn } from './mixed-rows-in'
 import { recordsLeftOut } from './records-left-out'
-import { tablesOfJson } from './tables-of-json'
+import { flattenedRecord, tablesOfJson } from './tables-of-json'
 import { tablesOfPlainText } from './tables-of-plain-text'
 import { tablesOfXmlRows } from './tables-of-xml-rows'
 import { TRUNCATION_LINE } from './truncation-line'
@@ -79,11 +79,24 @@ export function tablesOfText(
   const tablesOfValues = areRows
     ? [tablesOfJson(values, ofText, ofRows)]
     : otherValues.map(value => tablesOfJson(value, ofText))
+  const mixedTables =
+    mixedRows.size > 0 ? tablesOfJson([...mixedRows], ofText, ofRows) : []
   const tables = [
     ...tablesOfValues.flat(),
-    ...(mixedRows.size > 0
-      ? tablesOfJson([...mixedRows], ofText, ofRows)
-      : []),
+    ...mixedTables.map(table => {
+      const filledBeside = new Set(
+        otherValues
+          .filter(Json.isRecord)
+          .flatMap(record => flattenedRecord(record, ''))
+          .filter(leaf => leaf.cell !== null)
+          .map(leaf => leaf.column),
+      )
+
+      return {
+        ...table,
+        incompleteColumns: table.columns.filter(name => filledBeside.has(name)),
+      }
+    }),
   ]
   // A value that gives no table may hold a row: the chart's note counts it.
   const valuesLeftOut = maySpanLines

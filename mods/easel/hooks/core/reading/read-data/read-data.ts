@@ -76,9 +76,21 @@ export function readData(
     ? Tables.tablesOfText(text, false, true, columnsOf, true)
     : []
   const lastMeantTables = lastTables.filter(holdsTheNames)
-  // If they can't make a good chart, the refusal is of the tables before.
+  // A record with a value and no x may be a part, such as a cost with no team,
+  // or the total. Only the model can tell, so the chart is refused.
+  const mayLackABar = lastMeantTables.some(table => {
+    const roles = Casting.rolesOf(table, request)
+
+    return (
+      'form' in roles &&
+      roles.form === 'bars' &&
+      roles.y.some(name => table.incompleteColumns?.includes(name))
+    )
+  })
+  // If the last try makes no good chart, the refusal is of the tables before.
   const isLastTryGood =
     lastMeantTables.length > 0 &&
+    !mayLackABar &&
     !lastMeantTables.some(table => leavesGapsOverTime(table, request))
   const fullTables = isLastTryGood ? lastTables : spanningTables
   const [usualTable] = candidateTables(usualTables, request)
