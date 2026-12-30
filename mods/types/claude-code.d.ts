@@ -3226,6 +3226,7 @@ declare module 'claude-code' {
            * removes the line when `text` is undefined.
            *
            * The line is above the dialog in fullscreen and under it elsewhere.
+           * A call has one line, and the last mod to set it wins.
            * Core removes the line when the call resolves. A call that is not open
            * is refused, as is another plugin's `$.tool.call` run.
            *
