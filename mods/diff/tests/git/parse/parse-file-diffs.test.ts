@@ -78,9 +78,10 @@ describe('parse-file-diffs', () => {
         ['a.ts', Fixtures.oneAddedOf('before')],
         [
           'link',
-          'deleted file mode 100644\n@@ -1 +0,0 @@\n-one\n' +
+          'deleted file mode 100644\n--- a/link\n+++ /dev/null\n' +
+            '@@ -1 +0,0 @@\n-one\n' +
             'diff --git a/link b/link\nnew file mode 120000\n' +
-            '@@ -0,0 +1 @@\n+a.ts\n',
+            '--- /dev/null\n+++ b/link\n@@ -0,0 +1 @@\n+a.ts\n',
         ],
         ['z.ts', Fixtures.oneAddedOf('after')],
       ]),
