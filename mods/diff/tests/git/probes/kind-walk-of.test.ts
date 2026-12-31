@@ -40,4 +40,17 @@ describe('kind-walk-of', () => {
     expect(await walk.entryOf('a/a/b')).toBe(null)
     expect(listed).toEqual(['/repo', '/repo/a', '/repo/a/a'])
   })
+
+  test('a composed name finds the entry listed decomposed', async () => {
+    const walk = Git.kindWalkOf(
+      () => Promise.resolve(Fixtures.listingOf([['e\u0301', 'dir']])),
+      '/repo',
+      Fixtures.WALK_BUDGET,
+    )
+
+    expect(await walk.entryOf('\u00e9/\u00e9')).toEqual({
+      kind: 'dir',
+      mtimeMs: 0,
+    })
+  })
 })

@@ -7,6 +7,7 @@ import type Types from '../../types'
  * Read from the root down, one listing a component: the depth is the
  * budget's, never the stack's. A symbolic link is never listed or descended
  * and what lies under it reads as null; the unlisted reads `over-budget`.
+ * On macOS, git prints composed a name that may be listed decomposed.
  *
  * @param entriesOf the host's directory listing
  * @param root the absolute directory the walk's paths are relative to
@@ -51,7 +52,11 @@ export function kindWalkOf(
         return 'over-budget'
       }
 
-      const entry = (await listing)?.get(name) ?? null
+      const entries = await listing
+
+      const entry =
+        entries?.get(name) ?? entries?.get(name.normalize('NFD')) ?? null
+
       const isLeaf = depth === names.length - 1
 
       if (isLeaf) {
