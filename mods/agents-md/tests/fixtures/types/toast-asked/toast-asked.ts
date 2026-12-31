@@ -1,8 +1,6 @@
 /**
- * One `$.ui.toast` call as the plugin made it: the text and, when it named
- * one, how long the bar keeps it.
+ * One `$.ui.toast` call as the plugin made it: the text.
  */
 export type ToastAsked = {
   text: string
-  timeoutMs?: number
 }

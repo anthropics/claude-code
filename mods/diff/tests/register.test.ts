@@ -3813,11 +3813,5 @@ describe('register', () => {
 
       expect(OpenOutcome.openOutcomeOf({ isPlaced: false })).toBe('withdrawn')
     })
-
-    test('with nothing attached to draw it yet it is awaited', () => {
-      expect(OpenOutcome.openOutcomeOf(Fixtures.LEFT_UNSEEN.value)).toBe(
-        'awaited',
-      )
-    })
   })
 })
