@@ -1,6 +1,5 @@
 /**
- * The terminal-width buckets the pane-shown row reports, the built-in
- * panel's own.
+ * The terminal-width buckets the pane-shown row reports.
  */
 export const WIDTH_BUCKETS = [
   'under_110',

@@ -2,7 +2,7 @@ import Limits from '../../limits'
 import { WIDTH_BUCKETS } from '../width-buckets'
 
 /**
- * The bucket a terminal width falls in, the built-in panel's own buckets.
+ * The bucket a terminal width falls in.
  *
  * @param columns the terminal's width, or null when no render told it yet
  * @returns one of WIDTH_BUCKETS
