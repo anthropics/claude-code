@@ -21842,8 +21842,9 @@ declare module 'claude-code' {
        * so is `claude/plugins` where a `tool.run` hook replaced the result, or
        * a `session.append` hook rewrote it.
        *
-       * Off by default. Absent on an error result, and when the server
-       * addressed nothing; a subagent's transcript keeps at most 8 KiB.
+       * Off by default, but on in a Code session on a company's own runner. Absent on
+       * an error result, and when the server addressed nothing; a subagent's
+       * transcript keeps at most 8 KiB.
        */
       meta?: Record<string, unknown>;
   };
@@ -21968,8 +21969,9 @@ declare module 'claude-code' {
        * so is `claude/plugins` where a `tool.run` hook replaced the result, or
        * a `session.append` hook rewrote it.
        *
-       * Off by default. Absent on an error result, and when the server
-       * addressed nothing; a subagent's transcript keeps at most 8 KiB.
+       * Off by default, but on in a Code session on a company's own runner. Absent on
+       * an error result, and when the server addressed nothing; a subagent's
+       * transcript keeps at most 8 KiB.
        */
       meta?: Record<string, unknown>;
   };
