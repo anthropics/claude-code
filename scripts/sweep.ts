@@ -62,19 +62,21 @@ async function markStale(owner: string, repo: string) {
   // the page limit. The API doesn't serve page numbers above 99.
   let exempt = 0;
 
-  for (let page = 1; page <= Math.min(10 + Math.ceil(exempt / 100), 99); page++) {
+  pageLoop: for (let page = 1; page <= Math.min(10 + Math.ceil(exempt / 100), 99); page++) {
     const issues = await githubRequest<any[]>(
       `/repos/${owner}/${repo}/issues?state=open&sort=updated&direction=asc&per_page=100&page=${page}`
     );
     if (issues.length === 0) break;
 
     for (const issue of issues) {
+      const updatedAt = new Date(issue.updated_at);
+      // Items (issues and PRs) are sorted by updated asc: once we find one
+      // newer than cutoff, all subsequent items on this and later pages are too.
+      if (updatedAt > cutoff) break pageLoop;
+
       if (issue.pull_request) continue;
       if (issue.locked) continue;
       if (issue.assignees?.length > 0) continue;
-
-      const updatedAt = new Date(issue.updated_at);
-      if (updatedAt > cutoff) return labeled;
 
       const alreadyStale = issue.labels?.some(
         (l: any) => l.name === "stale" || l.name === "autoclose"
