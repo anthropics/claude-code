@@ -31,6 +31,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           CLAUDE_CODE_SCRIPT_CAPS: '{"comment-on-duplicates.sh":1}'
+          # Each Bash command starts in the checkout's root folder.
+          CLAUDE_BASH_MAINTAIN_PROJECT_WORKING_DIR: "1"
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           allowed_non_write_users: "*"
@@ -45,7 +47,12 @@ jobs:
           # --permission-mode auto: a tool call that needs permission and is outside the allowed-tools
           # list in .claude/commands/dedupe.md runs only if Claude Code's safety review passes it.
           # Tools in --disallowedTools never run.
-          claude_args: '--model claude-sonnet-5-5 --permission-mode auto --disallowedTools "WebFetch,WebSearch,Write,Edit,MultiEdit,NotebookEdit"'
+          claude_args: '--model claude-sonnet-5-5 --permission-mode auto --disallowedTools "WebFetch,WebSearch,Write,Edit,MultiEdit,NotebookEdit,EnterWorktree"'
+          # This hook lets Bash run only the two helper scripts, with plain arguments.
+          settings: |
+            {"hooks": {"PreToolUse": [{"matcher": "Bash|Monitor", "hooks": [{"type": "command", "onFailure": "block", "command":
+              "jq -e '.tool_input.command | (startswith(\"./scripts/gh.sh \") or startswith(\"./scripts/comment-on-duplicates.sh \")) and (test(\"[^[:alnum:] \\\"\\u0027.,:/=@#+_?-]\") | not)' >/dev/null || { echo 'Run only ./scripts/gh.sh or ./scripts/comment-on-duplicates.sh here, one per call, with no pipes, redirects or other shell syntax, even in quotes.' >&2; exit 2; }"
+            }]}]}}
 
       - name: Log duplicate comment event to Statsig
         if: always()
