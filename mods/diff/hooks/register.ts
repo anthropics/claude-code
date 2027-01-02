@@ -59,6 +59,7 @@ export function register(on: On) {
   let dialogRows: number | null = null
   let dialogColumns = 0
   let hasAutoOpened = false
+  let hasStartedOutsideRepository = false
   let isAutoOpenPending = false
   let isOpenAskKept = false
   let personCloses = 0
@@ -1211,7 +1212,8 @@ export function register(on: On) {
   async function openOnFirstEdit(engine: Host): Promise<void> {
     const isTaken = () => isPaneOpen || hasAutoOpened
 
-    if (isTaken()) {
+    // Nobody trusted a repository that appeared after the start, so it waits for /diff.
+    if (isTaken() || hasStartedOutsideRepository) {
       return
     }
 
@@ -1531,6 +1533,7 @@ export function register(on: On) {
 
     pin.cwd = copy?.vcs === 'git' ? copy.root : cwd
     pin.mainRoot = copy?.mainRoot ?? ''
+    hasStartedOutsideRepository = copy === null
 
     if (copy !== undefined) {
       detectedRoots.set(cwd, copy?.root ?? null)

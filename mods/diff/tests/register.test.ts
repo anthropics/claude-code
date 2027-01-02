@@ -2657,13 +2657,14 @@ describe('register', () => {
     ).toBe(true)
   })
 
-  test('a repository that appears later opens on first edit', async ($, on) => {
+  test('a repository that appears later waits for /diff', async ($, on) => {
     const { 'rev-parse --path-format=absolute': worktree = '', ...notYet } =
       Fixtures.oneSecret()
 
     const script = { ...notYet }
     const world = Fixtures.inRepository(on, script)
 
+    on('vcs.detect', () => null)
     on('tool.call', () => ({ result: 'edited' }))
 
     await $.session.start(Fixtures.WORKTREE_SESSION)
@@ -2679,6 +2680,10 @@ describe('register', () => {
     })
 
     await world.clock.advance(Fixtures.SETTLE_MS)
+
+    expect(world.runs).toHaveLength(0)
+
+    await $.command.run(Fixtures.DIFF)
 
     expect(world.opened.map(pane => pane.id)).toEqual(['diff'])
   })

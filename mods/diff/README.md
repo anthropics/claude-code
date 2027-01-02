@@ -25,9 +25,9 @@ drawing's `viewport` says), the terminal is wide enough (144 columns when
 the person never chose, 110 when they kept it open before; a person who
 closed it is left alone) and file checkpointing is on; a subagent's edit or
 a shell command never makes the first ask, and where the surface does not
-say, nothing opens by itself. A docked pane fetches before it opens, as the
-built-in panel primes its data, so it lands on `Loading diff…` only when a
-fetch was already running.
+say, or the session started in no repository, nothing opens by itself. A
+docked pane fetches before it opens, as the built-in panel primes its data,
+so it lands on `Loading diff…` only when a fetch was already running.
 
 An open nobody asked for starts its own fetch, after any fetch already
 running. It opens the pane only if that fetch succeeds and lists a file, and
