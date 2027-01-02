@@ -29,6 +29,10 @@ say, or the session started in no repository, nothing opens by itself. A
 docked pane fetches before it opens, as the built-in panel primes its data,
 so it lands on `Loading diff…` only when a fetch was already running.
 
+A background session is fullscreen even where the `tui` setting is
+`default`. There the pane opens by itself only if the person kept it open
+before; `/diff` opens it as anywhere.
+
 An open nobody asked for starts its own fetch, after any fetch already
 running. It opens the pane only if that fetch succeeds and lists a file, and
 the person has not opened or closed the pane in the meantime, so it never
@@ -106,7 +110,7 @@ name holds one, or an angle bracket, "a file". A patch goes as git's does.
 
 Git runs when the built-in panel's would: nothing at the session's start;
 one `git rev-parse`, at the root `vcs.detect` named at the start, when `/diff`
-or the first edit a pane has room to open on first needs the repository (an
+or the first edit that may open the pane first needs the repository (an
 answer of no repository is kept too, until `/clear` or `/resume` forgets
 it); and the working tree is read only by a fetch for an open pane after an
 edit that landed or a shell command that ran, or by the fetch before a pane
@@ -165,7 +169,7 @@ one that may lie elsewhere it says that it can't be attached.
 | `ui.focus` in the pane | In the dialog's list, selects the file the ring lands on, re-centres the five rows on it, and lands the ring where that row now sits. |
 | `ui.key` of the left and right arrows in the pane | Shows the session's previous or next repository. |
 | `command.run` of `clear`, `resume` | Forgets the session's state, the pinned repository with it. `/resume` closes the pane; `/clear` leaves an open pane up and reads the repository it shows afresh. |
-| `tool.call` of `Edit`, `Write`, `NotebookEdit` | After an edit that landed (not refused, not failed), refreshes an open pane. The main loop's first such edit pins the repository and asks to open the pane if the terminal has the room and checkpointing is on; after an ask that did not open it, any edit that lands asks again. |
+| `tool.call` of `Edit`, `Write`, `NotebookEdit` | After an edit that landed (not refused, not failed), refreshes an open pane. The main loop's first such edit pins the repository and asks to open the pane if the terminal has the room, checkpointing is on and it isn't a background session with `tui` set to `default`; after an ask that did not open it, any edit that lands asks again. |
 | `tool.call` of `Bash`, `PowerShell` | After a command that was not refused, failed and interrupted ones too, refreshes an open pane; after an ask that did not open the pane, also asks to open it. |
 | `turn.complete` | At the end of a main-loop turn with the pane seen, has the next poll ask another system's `revision` anew. |
 | `prompt.submit` | Checks the armed file again, adds its hunks to the prompt's context and disarms. A task's notice, a scheduled prompt or a peer's message leaves it armed. |
@@ -173,7 +177,8 @@ one that may lie elsewhere it says that it can't be attached.
 ## What it calls on `$`
 
 `clock.after`, `clock.every`, `clock.now`, `command.register`, `env.get`
-(`CLAUDE_CODE_DISABLE_FILE_CHECKPOINTING`, `HOME`), `fs.list`, `fs.read`,
+(`CLAUDE_CODE_DISABLE_FILE_CHECKPOINTING`, `CLAUDE_CODE_SESSION_KIND`,
+`HOME`), `fs.list`, `fs.read`,
 `fs.stat`, `process.run` (git, read-only), `session.cwd`, `session.id`,
 `session.messages`, `session.root`, `settings.read`, `state.get` (the added
 folders, in the engine's `rules`), `store.get`, `store.set`, `telemetry.log`,

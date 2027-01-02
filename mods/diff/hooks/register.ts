@@ -37,7 +37,7 @@ import Views from './views'
  * pane's drawing and refresh, its opening on Claude's first edit, the ask.
  *
  * Git runs when the built-in's would: none at the start; `/diff` or the main
- * loop's first checkpointed edit with room pins the backend, until `/clear`,
+ * loop's first edit that may open the pane pins the backend, until `/clear`,
  * which reads afresh under a pane it leaves open. Reads an edit or command
  * causes then wait after a slow one (refreshRestOf).
  *
@@ -1249,6 +1249,14 @@ export function register(on: On) {
       return
     }
 
+    // Kept open before, the person has asked for it here too.
+    const isUnwelcome =
+      !isKeptOpen && (await engine.isMainScreenChosen().catch(() => false))
+
+    if (isUnwelcome || isTaken()) {
+      return
+    }
+
     const isCheckpointed = await engine.isCheckpointing().catch(() => true)
 
     if (!isCheckpointed || isTaken()) {
@@ -1590,6 +1598,9 @@ export function register(on: On) {
             await $.settings.read(),
             await $.env.get('CLAUDE_CODE_DISABLE_FILE_CHECKPOINTING'),
           ),
+        isMainScreenChosen: async () =>
+          (await $.env.get('CLAUDE_CODE_SESSION_KIND')) === 'bg' &&
+          (await $.settings.read()).tui === 'default',
         messages: () => $.session.messages(),
         invalidate: () => $.ui.invalidate('ui.render'),
         focus: key => $.ui.focus({ requestId: Names.PANE_ID, key }),

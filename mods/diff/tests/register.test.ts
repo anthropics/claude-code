@@ -1518,6 +1518,97 @@ describe('register', () => {
     expect(world.opened).toEqual([])
   })
 
+  type ScreenChoice = {
+    name: string
+    settings: Record<string, unknown>
+    env: Record<string, string>
+    stored?: Record<string, unknown>
+    opensUnasked: boolean
+  }
+
+  const BACKGROUND = { CLAUDE_CODE_SESSION_KIND: 'bg' }
+  const MAIN_SCREEN = { tui: 'default' }
+
+  const SCREEN_CHOICES: ScreenChoice[] = [
+    {
+      name: 'the main screen in the background',
+      settings: MAIN_SCREEN,
+      env: BACKGROUND,
+      opensUnasked: false,
+    },
+    {
+      name: 'the main screen in the background, the pane kept open before',
+      settings: MAIN_SCREEN,
+      env: BACKGROUND,
+      stored: { [Names.STORE_OPEN_KEY]: true },
+      opensUnasked: true,
+    },
+    {
+      name: "no choice in the background, with another shell's variable",
+      settings: {},
+      env: { ...BACKGROUND, CLAUDE_CODE_NO_FLICKER: '0' },
+      opensUnasked: true,
+    },
+    {
+      name: 'fullscreen in the background',
+      settings: { tui: 'fullscreen' },
+      env: BACKGROUND,
+      opensUnasked: true,
+    },
+    {
+      name: 'the main screen, not in the background',
+      settings: MAIN_SCREEN,
+      env: {},
+      opensUnasked: true,
+    },
+  ]
+
+  for (const { name, opensUnasked, ...beneath } of SCREEN_CHOICES) {
+    test(`${name}: an edit opens ${opensUnasked ? 'the pane' : 'nothing, /diff does'}`, async ($, on) => {
+      const world = Fixtures.inRepository(on, Fixtures.REPOSITORY, beneath)
+
+      on('tool.call', () => ({ result: 'edited' }))
+
+      await $.session.start(Fixtures.SESSION)
+      await $.ui.render(Fixtures.HINT)
+
+      await $.tool.call({
+        tool: 'Edit',
+        file_path: '/work/app.ts',
+        old_string: '1',
+        new_string: '2',
+      })
+
+      await world.clock.advance(Fixtures.SETTLE_MS)
+
+      expect(world.opened.map(pane => pane.id)).toEqual(
+        opensUnasked ? ['diff'] : [],
+      )
+
+      if (!opensUnasked) {
+        expect(world.runs, 'nothing was asked of the repository').toEqual([])
+
+        expect(await $.command.run(Fixtures.DIFF)).toEqual({
+          text: 'Diff panel shown',
+        })
+      }
+    })
+  }
+
+  test('a resumed background session with the main screen chosen opens nothing', async ($, on) => {
+    const world = Fixtures.inRepository(on, Fixtures.REPOSITORY, {
+      settings: MAIN_SCREEN,
+      env: BACKGROUND,
+      messages: () => Fixtures.EDITED_TRANSCRIPT,
+    })
+
+    await $.session.start(Fixtures.SESSION)
+    await $.ui.render(Fixtures.HINT)
+    await world.clock.advance(Fixtures.SETTLE_MS)
+
+    expect(world.opened).toEqual([])
+  })
+
   test('an open left waiting is withdrawn; /diff opens it', async ($, on) => {
     let isNarrow = true
 

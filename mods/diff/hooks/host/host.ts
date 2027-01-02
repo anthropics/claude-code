@@ -113,6 +113,12 @@ export type Host = {
   isCheckpointing: () => Promise<boolean>
 
   /**
+   * Whether a background session, always fullscreen, has `tui` at `default`.
+   * Renderer variables don't count: they are the background service's.
+   */
+  isMainScreenChosen: () => Promise<boolean>
+
+  /**
    * `$.session.messages`.
    */
   messages: () => Promise<SessionMessage[]>
